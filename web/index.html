@@ -140,6 +140,7 @@ $("#go").addEventListener("click", async () => {
     } else { data.truth = truth; render(data); }
   } catch (e) { $("#banner").innerHTML = `<div class="banner"><b>Server unreachable.</b> Start it with <code>python server.py</code>.</div>`; }
   $("#go").disabled = false;
+  $("#banner").scrollIntoView({behavior: "smooth", block: "center"});
 });
 
 $("#example").addEventListener("click", () => fetch("/api/example").then(r => r.json()).then(render));

@@ -113,7 +113,7 @@ function card(r, truth) {
     <div class="r">${r.low} to ${r.high} kcal · ${r.confidence} confidence</div>
     <div class="bar"><i style="left:${pct(r.low)};width:calc(${pct(r.high)} - ${pct(r.low)})"></i>${truth ? `<b style="left:${pct(truth)}"></b>` : ""}</div>
     ${inside === null ? "" : `<span class="badge ${inside ? "yes" : "no"}">${inside ? "Label inside range" : "Label outside range"}</span>`}
-    <div class="r">${r.cost_usd != null ? "US$" + r.cost_usd.toFixed(5) : "cost n/a"} · ${r.total_s ?? r.seconds ?? "?"} s${r.measured === false ? " · not run" : ""}</div>
+    <div class="r">${r.cost_usd != null ? "US$" + r.cost_usd.toFixed(5) : "cost n/a"} · ${r.total_s ?? r.seconds ?? "?"} s${r.measured === false ? " · illustrative, not a real call" : ""}</div>
   </div>`;
 }
 

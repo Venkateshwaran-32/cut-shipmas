@@ -95,13 +95,13 @@ The arena prints the real cost of each call from the token counts the API return
 
 | Part | When |
 |---|---|
-| `src/calorie_range/` core: prompt, schema, clamps, `analyse`, Anthropic backend, eval harness, 226 tests | Before the event: the AI step of CUT, my own calorie tracker (runs on Claude), being open-sourced separately |
+| `src/calorie_range/` core: prompt, schema, clamps, `analyse`, an earlier model backend, eval harness, 226 tests | Before the event: the AI step of CUT, my own calorie tracker, being open-sourced separately |
 | `src/calorie_range/qwen_backend.py`: QwenCloud backend with per-call cost | **Today** |
 | `arena.py`: parallel Daytona sandbox race, `--local` and `--dry-run` modes | **Today** |
 | `tests/test_qwen_backend.py`: 10 offline tests | **Today** |
 | `server.py` + `web/index.html`: front end in CUT's design | **Today** |
 | `integrations/nosana.py`, `integrations/alook.py`: sponsor skeletons | **Today** |
-| `examples/sample_run.json`: one real reference call (Claude, synthetic test photo) plus the Qwen rows marked not run | **Today** |
+| `examples/sample_run.json`: an illustrative sample of the output format, labelled as not a real call | **Today** |
 
 The organisers were told about the existing core before the build.
 

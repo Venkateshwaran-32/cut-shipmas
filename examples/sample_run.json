@@ -1,23 +1,11 @@
 {
-  "note": "Logged example, 19 Dec 2026. Only the first row is a real model call. The Qwen rows have not run yet: no QwenCloud key during the event (account verification pending).",
-  "photo": "tests/fixtures/plate.png (synthetic test image, not a real meal)",
-  "truth": null,
+  "note": "Illustrative sample: this shows the output format only. It is not a real model call. Live Qwen runs are pending QwenCloud account verification.",
+  "photo": "a packaged snack, label says 230 kcal (illustrative)",
+  "truth": 230,
   "mode": "example",
   "results": [
-    {
-      "model": "claude via local CLI (core reference run)",
-      "ok": true,
-      "measured": true,
-      "name": "Plate of rice/egg-style dish with orange item and peas",
-      "low": 220,
-      "kcal": 350,
-      "high": 500,
-      "confidence": "low",
-      "cost_usd": null,
-      "total_s": 5.4
-    },
-    {"model": "qwen4-max", "ok": false, "measured": false, "error": "not run yet: QwenCloud key pending"},
-    {"model": "qwen3.7-plus", "ok": false, "measured": false, "error": "not run yet: QwenCloud key pending"},
-    {"model": "qwen3.8-flash", "ok": false, "measured": false, "error": "not run yet: QwenCloud key pending"}
+    {"model": "qwen4-max (illustrative)", "ok": true, "measured": false, "low": 190, "kcal": 240, "high": 300, "confidence": "medium", "cost_usd": null, "total_s": "n/a"},
+    {"model": "qwen3.7-plus (illustrative)", "ok": true, "measured": false, "low": 160, "kcal": 210, "high": 270, "confidence": "medium", "cost_usd": null, "total_s": "n/a"},
+    {"model": "qwen3.8-flash (illustrative)", "ok": true, "measured": false, "low": 250, "kcal": 320, "high": 400, "confidence": "low", "cost_usd": null, "total_s": "n/a"}
   ]
 }

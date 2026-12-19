@@ -1,0 +1,4 @@
+meal_id,photos,kcal_label,protein_g,carbs_g,fat_g,label_basis,portion_fraction,label_visible_in_photo,note,split
+own-001,own-001.png,250,10,30,8,whole_pack,1,false,granola bar,test
+own-002,own-002a.png;own-002b.png,240,12,28,9,per_serving,2,true,,test
+own-003,own-003.png,180,,,,per_100g_weighed,,no,yogurt cup,

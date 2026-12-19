@@ -1,0 +1,4 @@
+dish_id,total_calories,total_mass,total_fat,total_carb,total_protein,num_ingrs,ingr_1_id,ingr_1_name,ingr_1_grams,ingr_1_calories,ingr_1_fat,ingr_1_carb,ingr_1_protein
+dish_1561001000,260.0,210.0,9.5,28.0,14.0,2,ingr_0000000014,pasta,120.0,190.0,1.1,38.0,7.0,ingr_0000000015,"cheese, grated",20.0,70.0,8.4,0.0,7.0
+dish_1558000200,540.0,420.0,24.0,52.0,30.0,1,ingr_0000000016,burrito,420.0,540.0,24.0,52.0,30.0
+dish_1558000300,150.0,150.0,0.5,36.0,1.0,1,ingr_0000000017,apple,150.0,150.0,0.5,36.0,1.0

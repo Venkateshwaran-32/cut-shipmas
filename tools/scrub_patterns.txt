@@ -1,0 +1,43 @@
+# Generic pre-publish patterns for tools/scrub.py.
+# One Python regular expression per line, matched case-insensitively against every
+# line of every publishable text file. Blank lines and lines starting with # are ignored.
+# Exact private strings (names, places, private service and project identifiers) are
+# NOT kept here: they live in a file outside the repo named by env PCR_SCRUB_PRIVATE.
+
+# Local paths and identity
+/Users/
+/home/[a-z]
+~/
+\.claude/
+Desktop/
+[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}
+
+# Health and body details
+body.?fat
+fat.?(loss|mass)
+\bweigh-?ins?\b
+weight_kg
+\bkg\b
+\bBMI\b
+TDEE
+deficit
+\d{2}-year-old
+kcal_target
+protein_target
+eating window
+sleep_
+\b(daily steps|step ?count|\d[\d,]* steps)\b
+wearable
+
+# Personal pronouns and command-line traces
+\b(he|his|him)\b
+claude -p
+--tools
+safe-mode
+stream-json
+subscription
+
+# Secrets
+sk-ant-
+eyJ[A-Za-z0-9_-]{20,}
+api[_-]?key\s*=\s*\S

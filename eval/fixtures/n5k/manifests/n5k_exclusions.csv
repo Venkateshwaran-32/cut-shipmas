@@ -1,0 +1,5 @@
+id,split,reason
+dish_1561000500,test,no metadata row
+dish_1561000600,test,total_mass below 10 g
+dish_1561000700,test,total_calories below 10
+dish_1561000800,test,more than 9.5 kcal per gram

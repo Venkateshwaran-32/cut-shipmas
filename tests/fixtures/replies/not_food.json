@@ -1,0 +1,63 @@
+{
+  "description": "Synthetic, hand-written for tests. Not a real model reply. Says not-food but still carries numbers, items, tags and a question.",
+  "reply": {
+    "title": "A keyboard",
+    "kcal": 495,
+    "kcal_low": 400,
+    "kcal_high": 620,
+    "protein": 11.6,
+    "carbs": 79.5,
+    "fat": 13.8,
+    "fibre": 7.0,
+    "confidence": "medium",
+    "tags": [
+      "rice-heavy",
+      "veg-rich",
+      "oily"
+    ],
+    "status": "needs_info",
+    "question": {
+      "text": "Is this food?",
+      "options": [
+        "Yes",
+        "No"
+      ]
+    },
+    "analysis": {
+      "items": [
+        {
+          "name": "White rice",
+          "grams": 200,
+          "kcal": 260,
+          "protein": 5.4,
+          "carbs": 57.0,
+          "fat": 0.6,
+          "note": ""
+        },
+        {
+          "name": "Vegetable curry",
+          "grams": 180,
+          "kcal": 210,
+          "protein": 5.0,
+          "carbs": 18.0,
+          "fat": 13.0,
+          "note": "oil assumed"
+        },
+        {
+          "name": "Green beans",
+          "grams": 60,
+          "kcal": 25,
+          "protein": 1.2,
+          "carbs": 4.5,
+          "fat": 0.2,
+          "note": ""
+        }
+      ],
+      "assumptions": [
+        "About 1 tablespoon of oil in the curry"
+      ],
+      "not_food": true,
+      "liquid": null
+    }
+  }
+}

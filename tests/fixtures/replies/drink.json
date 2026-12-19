@@ -1,0 +1,38 @@
+{
+  "description": "Synthetic, hand-written for tests. Not a real model reply. A single drink read from a label photo.",
+  "reply": {
+    "title": "Chocolate milk, 700 ml",
+    "kcal": 448,
+    "kcal_low": 420,
+    "kcal_high": 480,
+    "protein": 23.8,
+    "carbs": 33.6,
+    "fat": 25.2,
+    "fibre": 0,
+    "confidence": "high",
+    "tags": [
+      "dairy"
+    ],
+    "status": "done",
+    "question": null,
+    "analysis": {
+      "items": [
+        {
+          "name": "Chocolate milk",
+          "grams": 720,
+          "kcal": 448,
+          "protein": 23.8,
+          "carbs": 33.6,
+          "fat": 25.2,
+          "note": "label used"
+        }
+      ],
+      "assumptions": [],
+      "not_food": false,
+      "liquid": {
+        "ml": 700,
+        "source": "label"
+      }
+    }
+  }
+}

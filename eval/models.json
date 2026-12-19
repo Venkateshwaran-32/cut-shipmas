@@ -1,0 +1,12 @@
+{
+  "comment": "Models compared in the eval. Every model gets the same explicitly pinned effort and max_tokens; no server-side fallbacks. input_tokens_ceiling bounds the input side of one call for the spend cap.",
+  "effort": "medium",
+  "max_tokens": 16000,
+  "input_tokens_ceiling": 8000,
+  "models": [
+    "claude-haiku-5-5",
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    "claude-fable-5-2"
+  ]
+}

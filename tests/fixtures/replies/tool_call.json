@@ -1,0 +1,5 @@
+{
+  "description": "Synthetic, hand-written for tests. Not a real model reply. A reply that stopped to call a tool, which the request never offered.",
+  "stop_reason": "tool_use",
+  "text": ""
+}

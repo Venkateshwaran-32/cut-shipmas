@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "photo-calorie-range"
+version = "0.1.0"
+description = "Meal photo in, calorie range, confidence and at most one clarifying question out."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+# The SDK is only imported when the API backend makes a live call. anthropic 1.x needs Python 3.10+.
+api = ["anthropic>=1.0"]
+# Qwen backend (OpenAI-compatible endpoint) and the Daytona sandbox arena.
+qwen = ["openai>=1.0"]
+arena = ["openai>=1.0", "daytona[v0-sdk]>=2,<3"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

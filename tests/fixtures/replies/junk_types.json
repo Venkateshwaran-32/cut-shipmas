@@ -1,0 +1,28 @@
+{
+  "description": "Synthetic, hand-written for tests. Not a real model reply. Wrong types in list and flag fields.",
+  "reply": {
+    "title": "Rice with vegetable curry",
+    "kcal": 495,
+    "kcal_low": 400,
+    "kcal_high": 620,
+    "protein": 11.6,
+    "carbs": 79.5,
+    "fat": 13.8,
+    "fibre": 7.0,
+    "confidence": "medium",
+    "tags": 7,
+    "status": "needs_info",
+    "question": {
+      "text": "Was it shared?",
+      "options": "yes"
+    },
+    "analysis": {
+      "items": {
+        "name": "rice"
+      },
+      "assumptions": 3,
+      "not_food": "false",
+      "liquid": "500 ml"
+    }
+  }
+}

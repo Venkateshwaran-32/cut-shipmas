@@ -1,0 +1,39 @@
+{
+  "description": "Synthetic, hand-written for tests. Not a real model reply. Out-of-range, negative, textual and non-numeric numbers.",
+  "reply": {
+    "title": "Rice with vegetable curry",
+    "kcal": 1000000000000.0,
+    "kcal_low": "-500",
+    "kcal_high": "NaN",
+    "protein": 99999,
+    "carbs": -3,
+    "fat": "4,500 kcal",
+    "fibre": true,
+    "confidence": "medium",
+    "tags": [
+      "rice-heavy",
+      "veg-rich",
+      "oily"
+    ],
+    "status": "done",
+    "question": null,
+    "analysis": {
+      "items": [
+        {
+          "name": "White rice",
+          "grams": 1000000000.0,
+          "kcal": -1,
+          "protein": "lots",
+          "carbs": 57.0,
+          "fat": 0.6,
+          "note": ""
+        }
+      ],
+      "assumptions": [
+        "About 1 tablespoon of oil in the curry"
+      ],
+      "not_food": false,
+      "liquid": null
+    }
+  }
+}

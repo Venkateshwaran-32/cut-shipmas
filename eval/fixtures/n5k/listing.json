@@ -1,0 +1,81 @@
+[
+ {
+  "items": [
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000000/rgb.png",
+    "size": "74",
+    "md5Hash": "OpzbaiACzHFvN0cfMmO5DQ=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000100/rgb.png",
+    "size": "401234",
+    "md5Hash": "Sk38YNQmwl1qNRn1Wc+RcA=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000160/rgb.png",
+    "size": "74",
+    "md5Hash": "h1BHW7n7YesjnhIMGzFDuA=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1559999999/rgb.png",
+    "size": "405000",
+    "md5Hash": "N7q+dURS63M7leVMcSn1sw=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000000/depth_raw.png",
+    "size": "612345",
+    "md5Hash": "iaXAmml5tdQFdZUCl+mUHQ=="
+   }
+  ],
+  "nextPageToken": "page-2"
+ },
+ {
+  "items": [
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000500/rgb.png",
+    "size": "398100",
+    "md5Hash": "JAp6E5cZwDdRlZTdnxldBg=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000600/rgb.png",
+    "size": "377000",
+    "md5Hash": "i9q8M2pda+CUW7pUMcQE2w=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000700/rgb.png",
+    "size": "412345",
+    "md5Hash": "OG9l8wzLuZM3gQs5rMvcTA=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000800/rgb.png",
+    "size": "420000",
+    "md5Hash": "dK/CrmSxDRGtBLxYLJIwkg=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561000900/rgb.png",
+    "size": "74",
+    "md5Hash": "bS4ql9HqeZlr6fsiOuSsuA=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1561001000/rgb.png",
+    "size": "74",
+    "md5Hash": "+642jGeo4tubk+DJyE8dkw=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1558000000/rgb.png",
+    "size": "74",
+    "md5Hash": "rKyBNjtEzc6FISaOea1ceQ=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1558000100/rgb.png",
+    "size": "74",
+    "md5Hash": "i92KwkBqnYB0I39TCIh3EA=="
+   },
+   {
+    "name": "nutrition5k_dataset/imagery/realsense_overhead/dish_1558000200/rgb.png",
+    "size": "74",
+    "md5Hash": "rQPcSK5mJrnUZ1V6sPUluA=="
+   }
+  ]
+ }
+]

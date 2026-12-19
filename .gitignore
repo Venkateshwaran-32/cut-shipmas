@@ -1,0 +1,17 @@
+# Credentials
+.env
+
+# Eval inputs and raw outputs stay local
+eval/cache/
+eval/data/
+eval/results/*/per_plate.jsonl
+data/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+
+# macOS
+.DS_Store

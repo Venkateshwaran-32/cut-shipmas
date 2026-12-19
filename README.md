@@ -30,6 +30,8 @@ Each model gets its own sandbox, the same photo and the same prompt. The sandbox
 python server.py        # http://localhost:8787
 ```
 
+**Hosted:** https://cut-qwen.vercel.app. **Show example run** works any time. During the event a live demo is capped at 10 runs; because no Qwen key was available, those live runs use the estimation engine from my existing CUT app, not Qwen, and the page labels them that way.
+
 A one-page app in CUT's design: take or drop a food photo, optionally type the calories from the pack label, and tap **Race the models**. One card per Qwen model fills in with its estimate, its range drawn as a bar, the label value marked on that bar, a "label inside range" badge, the cost of the call and the time taken. Header pills show whether the Qwen and Daytona keys are present. With no Qwen key the server calls nothing and says so; **Show example run** loads [`examples/sample_run.json`](examples/sample_run.json) to show the output format.
 
 ## How a run flows

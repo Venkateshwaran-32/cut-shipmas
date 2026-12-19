@@ -24,6 +24,30 @@ photo ──► calorie_range core (prompt, JSON schema, clamps)
 
 Each model gets its own sandbox, the same photo and the same prompt. The sandboxes run at the same time and are deleted afterwards. Photograph a packaged snack and pass the label's calories with `--truth`: the table shows which models put the true value inside their range.
 
+## Front end
+
+```bash
+python server.py        # http://localhost:8787
+```
+
+A one-page app in CUT's design: take or drop a food photo, optionally type the calories from the pack label, and tap **Race the models**. One card per Qwen model fills in with its estimate, its range drawn as a bar, the label value marked on that bar, a "label inside range" badge, the cost of the call and the time taken. Header pills show whether the Qwen and Daytona keys are present. With no Qwen key the server calls nothing and says so; **Show example run** loads [`examples/sample_run.json`](examples/sample_run.json) to show the output format.
+
+## How a run flows
+
+```
+browser (web/index.html)
+   │  POST /api/arena {photo, label kcal, models}
+   ▼
+server.py ──► arena.py --json
+                 │  one thread per model, all at once
+                 ├─► Daytona sandbox: upload calorie_range + photo, pip install openai,
+                 │     run analyse() with QwenBackend(model) ──► QwenCloud (or a Nosana vLLM endpoint)
+                 ├─► ... same for each model ...
+                 ▼
+              results: estimate, low, high, confidence, cost, seconds  ──► browser cards
+                 └─► optional: integrations/alook.py posts the table to an Alook room
+```
+
 ## Quick start
 
 ```bash
@@ -64,8 +88,8 @@ The arena prints the real cost of each call from the token counts the API return
 |---|---|---|
 | **Daytona** | `arena.py` runs each model in its own Daytona sandbox, in parallel, then deletes the sandboxes | Built today. Live run pending an API key |
 | **Qwen Cloud** | `qwen_backend.py` calls QwenCloud's OpenAI-compatible endpoint; the price table covers `qwen4-max`, `qwen3.7-plus`, `qwen3.8-flash` and others | Built today, 10 offline tests. Live run pending QwenCloud account verification |
-| **Nosana** | Not integrated. Planned path: serve an open-weight Qwen model on Nosana GPUs behind an OpenAI-compatible server and point `QWEN_BASE_URL` at it, so the same backend runs on decentralised compute | Not built or tested. Credits claimed, not used |
-| **Alook** | Not integrated. Planned path: post each arena table into a shared Alook room so a team can watch and compare runs together | Not built. Dropped to fit the 65-minute build |
+| **Nosana** | `integrations/nosana.py` builds a Nosana container job that runs vLLM's OpenAI-compatible server with an open-weight Qwen vision model (`Qwen/Qwen2.5-VL-7B-Instruct`); `backend_for(url)` points the same `QwenBackend` at that deployment | Skeleton code, not deployed or tested. Job format to be checked against Nosana's docs. Credits claimed, not spent |
+| **Alook** | `integrations/alook.py` posts each arena table to a team room through `ALOOK_WEBHOOK_URL`; `arena.py --alook` calls it | Skeleton code, not tested. Payload shape is our assumption |
 
 ## Built today vs before
 
@@ -75,8 +99,22 @@ The arena prints the real cost of each call from the token counts the API return
 | `src/calorie_range/qwen_backend.py`: QwenCloud backend with per-call cost | **Today** |
 | `arena.py`: parallel Daytona sandbox race, `--local` and `--dry-run` modes | **Today** |
 | `tests/test_qwen_backend.py`: 10 offline tests | **Today** |
+| `server.py` + `web/index.html`: front end in CUT's design | **Today** |
+| `integrations/nosana.py`, `integrations/alook.py`: sponsor skeletons | **Today** |
+| `examples/sample_run.json`: one real reference call (Claude, synthetic test photo) plus the Qwen rows marked not run | **Today** |
 
 The organisers were told about the existing core before the build.
+
+## Why parts are not live yet
+
+| Part | Blocker at submission time |
+|---|---|
+| Qwen calls | QwenCloud asks for account verification before it issues an API key or shows the event voucher |
+| Daytona sandboxes | API key not created in time |
+| Nosana | Needs a deployed GPU job; the job definition is written but was not posted |
+| Alook | Needs a room webhook URL; the poster is written but was not pointed at a room |
+
+Everything up to the network call is built and tested offline: request shapes, reply parsing, cost maths, clamps and the full `analyse()` path through a fake Qwen response. `python arena.py photo.jpg --dry-run` shows the exact request each model would get.
 
 ## Limits
 

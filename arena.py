@@ -154,6 +154,8 @@ def main() -> None:
     parser.add_argument("--models", default=",".join(DEFAULT_MODELS))
     parser.add_argument("--local", action="store_true", help="skip Daytona, run here")
     parser.add_argument("--dry-run", action="store_true", help="build every request, call nothing, no keys needed")
+    parser.add_argument("--alook", action="store_true", help="also post the table to an Alook room (ALOOK_WEBHOOK_URL)")
+    parser.add_argument("--json", action="store_true", help="print results as JSON (used by server.py)")
     args = parser.parse_args()
     load_env()
     models = [m.strip() for m in args.models.split(",") if m.strip()]
@@ -174,7 +176,14 @@ def main() -> None:
         daytona = Daytona().v0
         with ThreadPoolExecutor(len(models)) as pool:
             results = list(pool.map(lambda m: run_in_sandbox(daytona, m, args.photo), models))
+    if args.json:
+        print(json.dumps({"results": results, "truth": args.truth}))
+        return
     print(table(results, args.truth))
+    if args.alook:
+        from integrations import alook
+
+        print("Alook:", "posted" if alook.post(table(results, args.truth), args.photo.name) else "skipped (no ALOOK_WEBHOOK_URL)")
     print("\nWall clock: %.1fs for %d models in parallel" % (time.monotonic() - started, len(models)))
 
 

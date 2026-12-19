@@ -48,6 +48,18 @@ server.py ──► arena.py --json
                  └─► optional: integrations/alook.py posts the table to an Alook room
 ```
 
+## Configuration
+
+Qwen is the default backend. Every setting lives in `config/`, and the code reads it from there:
+
+| File | What it configures | Read by |
+|---|---|---|
+| [`config/qwen.json`](config/qwen.json) | QwenCloud endpoint (`ap-southeast-1`), key variable `DASHSCOPE_API_KEY`, default model, the three arena models, JSON mode, thinking off, price table | `src/calorie_range/qwen_backend.py`, `arena.py`, `load_backend("qwen")` |
+| [`config/daytona.json`](config/daytona.json) | Daytona key variable, SDK, one sandbox per model, delete after run, timeouts | `arena.py` |
+| [`config/nosana.json`](config/nosana.json) + [`config/nosana-qwen-job.json`](config/nosana-qwen-job.json) | Open-weight Qwen on Nosana GPUs via vLLM, then `QWEN_BASE_URL` | `integrations/nosana.py` (skeleton) |
+| [`config/alook.json`](config/alook.json) | Alook room webhook `ALOOK_WEBHOOK_URL` | `integrations/alook.py` (skeleton) |
+| [`.env.example`](.env.example) | `DASHSCOPE_API_KEY`, `QWEN_BASE_URL`, `DAYTONA_API_KEY` | everything above |
+
 ## Quick start
 
 ```bash
@@ -65,7 +77,7 @@ Use the core directly:
 ```python
 from calorie_range import analyse, load_backend
 
-backend = load_backend("calorie_range.qwen_backend:QwenBackend", model="qwen3.8-flash")
+backend = load_backend("qwen", model="qwen3.8-flash")   # settings from config/qwen.json
 result = analyse([open("meal.jpg", "rb").read()], backend=backend).result
 print(result["kcal_low"], result["kcal"], result["kcal_high"], result["confidence"])
 ```

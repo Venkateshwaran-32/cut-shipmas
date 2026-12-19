@@ -1,0 +1,22 @@
+{
+  "provider": "Qwen Cloud (QwenCloud)",
+  "protocol": "OpenAI-compatible chat completions",
+  "base_url": "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1",
+  "region": "ap-southeast-1",
+  "api_key_env": "DASHSCOPE_API_KEY",
+  "base_url_env": "QWEN_BASE_URL",
+  "default_model": "qwen4-max",
+  "arena_models": ["qwen4-max", "qwen3.7-plus", "qwen3.8-flash"],
+  "max_tokens": 4000,
+  "thinking": false,
+  "response_format": "json_object",
+  "prices_usd_per_million_tokens": {
+    "as_of": "2026-12-19",
+    "source": "QwenCloud model prices page, international scope",
+    "qwen4-max": [1.5, 4.5],
+    "qwen3.8-max": [2.0, 6.0],
+    "qwen3.7-plus": [0.4, 1.6],
+    "qwen3.8-flash": [0.15, 0.47],
+    "qwen3.7-flash": [0.03, 0.13]
+  }
+}

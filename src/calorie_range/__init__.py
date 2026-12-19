@@ -1,10 +1,10 @@
-"""photo-calorie-range: a meal photo in, a calorie range, a confidence level and at most one question out.
+"""cut-qwen (calorie_range): a meal photo in, a calorie range, a confidence level and at most one question out.
 
 Typical use::
 
     from calorie_range import analyse, load_backend
 
-    backend = load_backend("api", model="claude-sonnet-5-5")
+    backend = load_backend("qwen", model="qwen3.8-flash")   # settings: config/qwen.json
     analysis = analyse([photo_bytes], note="shared with one person", backend=backend)
     print(analysis.result["kcal_low"], analysis.result["kcal_high"])
 """

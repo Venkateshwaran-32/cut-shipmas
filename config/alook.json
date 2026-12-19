@@ -1,0 +1,7 @@
+{
+  "provider": "Alook",
+  "status": "skeleton, not tested",
+  "purpose": "Post each arena results table to a shared team room",
+  "webhook_env": "ALOOK_WEBHOOK_URL",
+  "cli_flag": "arena.py --alook"
+}

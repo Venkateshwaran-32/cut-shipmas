@@ -1,0 +1,8 @@
+{
+  "provider": "Nosana",
+  "status": "skeleton, not deployed",
+  "purpose": "Serve an open-weight Qwen vision model on decentralised GPUs behind an OpenAI-compatible server, then point QWEN_BASE_URL at it",
+  "model": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "job_definition": "python -m integrations.nosana job",
+  "env": {"QWEN_BASE_URL": "https://<your-nosana-deployment>/v1"}
+}

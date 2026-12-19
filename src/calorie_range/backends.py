@@ -114,18 +114,24 @@ def normalise_usage(usage: Any) -> dict:
 def load_backend(spec: str, **kwargs: Any) -> Backend:
     """Create a backend from a spec string.
 
-    ``"api"`` builds the Anthropic Messages API backend (keyword arguments:
+    ``"qwen"`` (the default for this repo) builds the Qwen Cloud backend configured
+    by ``config/qwen.json`` (keyword arguments: ``model``, ``max_tokens``).
+    ``"api"`` builds the earlier Messages API backend (keyword arguments:
     ``model``, ``effort``, ``max_tokens``). Any other spec must look like
     ``"package.module:Factory"``; the module is imported and
     ``Factory(**kwargs)`` is returned.
     """
+    if spec == "qwen":
+        from .qwen_backend import QwenBackend
+
+        return QwenBackend(**kwargs)
     if spec == "api":
         from .api_backend import ApiBackend
 
         return ApiBackend(**kwargs)
     module_name, sep, factory_name = spec.partition(":")
     if not sep or not module_name or not factory_name:
-        raise ValueError('backend spec must be "api" or "module:Factory", got %r' % spec)
+        raise ValueError('backend spec must be "qwen", "api" or "module:Factory", got %r' % spec)
     try:
         module = importlib.import_module(module_name)
     except ImportError as exc:

@@ -20,11 +20,24 @@ from .backends import (
     BackendError, BackendTimeout, BackendUnavailable, ModelReply, ModelRequest, ToolCallAttempted,
 )
 
-DEFAULT_BASE_URL = "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1"
-DEFAULT_MODEL = "qwen4-max"
-DEFAULT_MAX_TOKENS = 4000
+def _load_config() -> Dict[str, Any]:
+    """config/qwen.json at the repo root, when present (it is the source of truth)."""
+    path = os.path.join(os.path.dirname(__file__), "..", "..", "config", "qwen.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, ValueError):
+        return {}
 
-# USD per 1M tokens (input, output), QwenCloud list prices, international scope, 19 Dec 2026.
+
+CONFIG = _load_config()
+DEFAULT_BASE_URL = CONFIG.get("base_url", "https://ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1")
+DEFAULT_MODEL = CONFIG.get("default_model", "qwen4-max")
+DEFAULT_MAX_TOKENS = int(CONFIG.get("max_tokens", 4000))
+API_KEY_ENV = CONFIG.get("api_key_env", "DASHSCOPE_API_KEY")
+BASE_URL_ENV = CONFIG.get("base_url_env", "QWEN_BASE_URL")
+
+# USD per 1M tokens (input, output). Fallback table; config/qwen.json overrides it.
 PRICES: Dict[str, tuple] = {
     "qwen4-max": (1.5, 4.5),
     "qwen3.8-max": (2.0, 6.0),
@@ -32,13 +45,15 @@ PRICES: Dict[str, tuple] = {
     "qwen3.8-flash": (0.15, 0.47),
     "qwen3.7-flash": (0.03, 0.13),
 }
+PRICES.update({k: tuple(v) for k, v in CONFIG.get("prices_usd_per_million_tokens", {}).items()
+               if isinstance(v, list) and len(v) == 2})
 
 
 class QwenBackend:
     """Calls a Qwen model. The SDK and the key are only touched in ``complete()``."""
 
     def __init__(self, model: str = DEFAULT_MODEL, max_tokens: int = DEFAULT_MAX_TOKENS,
-                 thinking: bool = False, **_ignored: Any):
+                 thinking: bool = bool(CONFIG.get("thinking", False)), **_ignored: Any):
         self.model = model
         self.max_tokens = max_tokens
         self.thinking = thinking
@@ -71,10 +86,10 @@ class QwenBackend:
             import openai
         except ImportError as exc:
             raise BackendUnavailable("the Qwen backend needs the SDK: pip install openai") from exc
-        key = os.environ.get("DASHSCOPE_API_KEY")
+        key = os.environ.get(API_KEY_ENV)
         if not key:
-            raise BackendUnavailable("DASHSCOPE_API_KEY is not set")
-        client = OpenAI(api_key=key, base_url=os.environ.get("QWEN_BASE_URL", DEFAULT_BASE_URL),
+            raise BackendUnavailable("%s is not set (see config/qwen.json)" % API_KEY_ENV)
+        client = OpenAI(api_key=key, base_url=os.environ.get(BASE_URL_ENV, DEFAULT_BASE_URL),
                         max_retries=0, timeout=req.timeout_s)
         started = time.monotonic()
         try:

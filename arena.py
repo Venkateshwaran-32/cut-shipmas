@@ -21,7 +21,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 PKG = ROOT / "src" / "calorie_range"
-DEFAULT_MODELS = ["qwen4-max", "qwen3.7-plus", "qwen3.8-flash"]
+try:
+    DEFAULT_MODELS = json.loads((ROOT / "config" / "qwen.json").read_text())["arena_models"]
+except (OSError, ValueError, KeyError):
+    DEFAULT_MODELS = ["qwen4-max", "qwen3.7-plus", "qwen3.8-flash"]
 
 RUNNER = r'''
 import json, sys, time
@@ -66,6 +69,7 @@ def run_in_sandbox(daytona, model: str, photo: Path) -> dict:
     try:
         uploads = [FileUpload(source=f.read_bytes(), destination="work/src/calorie_range/" + f.name)
                    for f in PKG.glob("*.py")]
+        uploads.append(FileUpload(source=(ROOT / "config" / "qwen.json").read_bytes(), destination="work/config/qwen.json"))
         uploads.append(FileUpload(source=photo.read_bytes(), destination="work/" + photo.name))
         uploads.append(FileUpload(source=RUNNER.encode(), destination="work/run_one.py"))
         sandbox.fs.upload_files(uploads)

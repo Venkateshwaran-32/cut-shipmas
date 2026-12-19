@@ -1,0 +1,9 @@
+{
+  "provider": "Daytona",
+  "api_key_env": "DAYTONA_API_KEY",
+  "sdk": "daytona[v0-sdk]>=2,<3 (Daytona().v0)",
+  "sandbox": {"language": "python", "workdir": "work", "pip_install": ["openai"]},
+  "one_sandbox_per_model": true,
+  "delete_after_run": true,
+  "timeouts_s": {"install": 120, "run": 180}
+}

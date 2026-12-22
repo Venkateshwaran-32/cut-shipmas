@@ -77,11 +77,11 @@ def test_hosted_guest_fails_closed_without_shared_counter(monkeypatch):
 
 def test_api_entry_modules_import_from_repo_root_with_clean_pythonpath():
     command = [
-        "/Users/taknev/Desktop/hacksprint-1219/.venv/bin/python",
+        sys.executable,
         "-c",
         "import importlib; "
         "[importlib.import_module('api.' + name) for name in "
-        "('arena', 'gym', 'meal', 'n5k', 'status', 'watch')]",
+        "('arena', 'ask', 'gym', 'meal', 'n5k', 'status', 'watch')]",
     ]
     result = subprocess.run(
         command,

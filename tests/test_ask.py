@@ -1,4 +1,4 @@
-"""Ask Cut: the reply shape, and the one action the model may request (log a workout)."""
+"""Ask Cut: the reply shape, and validated meal and workout previews."""
 import json
 import os
 import unittest
@@ -44,6 +44,32 @@ class AskWorkoutTest(unittest.TestCase):
                           {"exercise": "x" * 200, "sets": 3, "reps": 10, "category": "wizardry"}})
         self.assertEqual(body["reply"]["log_workout"]["category"], "other")
         self.assertEqual(len(body["reply"]["log_workout"]["exercise"]), 60)
+
+
+class AskFoodTest(unittest.TestCase):
+    meal = {"title": "Chicken rice", "kcal": 600, "kcal_low": 490, "kcal_high": 740,
+            "protein": 30, "carbs": 75, "fat": 20}
+
+    def test_meal_and_workout_in_same_turn(self):
+        workout = {"exercise": "Bench press", "sets": 3, "reps": 8, "category": "push", "kg": 62.5}
+        _, body, _ = run({"text": "Check the estimates.", "log_workout": workout,
+                          "log_meal": {**self.meal, "id": "untrusted", "user_id": "untrusted"}},
+                         "I ate chicken rice and did 3x8 bench press at 62.5kg")
+        self.assertEqual(body["reply"]["log_meal"], self.meal)
+        self.assertEqual(body["reply"]["log_workout"], workout)
+
+    def test_bad_meal_ignored(self):
+        for invalid in (None, [], "toast", {}, {"title": " "}, {"kcal": True}, {"kcal_low": -1},
+                        {"kcal_high": 590}, {"kcal_low": 601}, {"protein": "30"}, {"fat": -2},
+                        {"carbs": float("nan")}, {"kcal": 500000, "kcal_high": 550000}):
+            meal = {**self.meal, **invalid} if isinstance(invalid, dict) and invalid else invalid
+            _, body, _ = run({"text": "Which portion?", "log_meal": meal}, "I had lunch")
+            self.assertEqual(body["reply"], {"text": "Which portion?"})
+
+    def test_question_without_log(self):
+        _, body, _ = run({"text": "One option.", "log_meal": None, "log_workout": None},
+                         "What if I eat chicken rice?")
+        self.assertEqual(body["reply"], {"text": "One option."})
 
 
 if __name__ == "__main__":

@@ -40,7 +40,8 @@ export function buildContext({profile, bundle, day, time, history=[], memory=[],
     weight_kg:weights.at(-1)?.kg ?? p?.weight_kg ?? positive(s.weight_kg)
   };
   const training = dated(bundle?.activities).slice(-14).map(x =>
-    ({day:x.day, type:clean(x.type), minutes:positive(x.minutes)}));
+    ({day:x.day, type:clean(x.type), minutes:positive(x.minutes),
+      ...(positive(x.sets) && positive(x.reps) ? {sets:positive(x.sets),reps:positive(x.reps),kg:positive(x.kg)} : {})}));
   const activity = dated(bundle?.fitbit).slice(-14).map(x =>
     ({day:x.day, steps:number(x.steps), active_kcal:number(x.active_kcal)}));
   const fields = ['kcal','protein','carbs','fat','fibre','kcal_low','kcal_high'];

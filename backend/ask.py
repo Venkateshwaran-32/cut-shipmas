@@ -36,8 +36,29 @@ def _workout(value):
     if not (1 <= sets <= 50 and 1 <= reps <= 2000):
         return None
     category = value.get("category")
+    kg = value.get("kg")
+    if kg is not None and (type(kg) not in (int, float) or not 0 <= kg <= 1000):
+        return None
     return {"exercise": name, "sets": sets, "reps": reps,
-            "category": category if category in WORKOUT_CATEGORIES else "other"}
+            "category": category if category in WORKOUT_CATEGORIES else "other",
+            **({"kg": kg} if kg else {})}
+
+
+def _meal(value):
+    """Accept a bounded nutrition estimate only. IDs, dates and owners come from the app."""
+    if not isinstance(value, dict) or not isinstance(value.get("title"), str):
+        return None
+    title = " ".join(value["title"].split())
+    if not title or len(title) > 140:
+        return None
+    low, kcal, high = (value.get(k) for k in ("kcal_low", "kcal", "kcal_high"))
+    if not all(type(n) is int for n in (low, kcal, high)) or not 0 <= low <= kcal <= high <= 20000:
+        return None
+    macros = {k: value.get(k) for k in ("protein", "carbs", "fat")}
+    if not all(type(n) in (int, float) and 0 <= n <= 2000 for n in macros.values()):
+        return None
+    return {"title": title, "kcal": kcal, "kcal_low": low, "kcal_high": high,
+            **{k: round(n, 1) for k, n in macros.items()}}
 
 
 SYSTEM = (
@@ -52,19 +73,25 @@ SYSTEM = (
     "Do not diagnose, treat, or recommend very low calorie intake, fasting to compensate, purging or "
     "supplements as treatment. For medical conditions, medication, pregnancy or eating disorders, say a "
     "doctor or dietitian should advise. "
-    "The app can add a workout to today's log for the user, and nothing else. When the user says they did "
-    "an exercise and wants it added or logged (for example 'I did 20 push-ups, add it to my workout'), "
-    "fill 'log_workout' with the exercise name, sets, reps and category. A count with no sets is 1 set "
-    "(20 push-ups is 1 set of 20 reps). The app then adds it and shows its own confirmation line, so in "
-    "'text' give one short friendly comment about the session and do not state whether it was added. "
-    "If the exercise or the count is unclear, set 'log_workout' to null and ask for the missing detail. "
-    "In every other case set 'log_workout' to null. "
-    "Never say that you logged, saved, updated or rescheduled anything: meals, targets and everything "
-    "else can only be changed by the user in the app. "
+    "Propose entries for TODAY only, with separate nullable fields log_meal and log_workout. "
+    "A first-person statement of completed eating, drinking or exercise IS enough, even without "
+    "the word log. Also accept explicit requests to log. Only use the latest message as intent; "
+    "use prior messages only to resolve a clarification. Never repeat previously recorded entries. "
+    "For plans, hypothetical questions, negations, examples, other people, past dates, edits or "
+    "requests for advice alone, leave both fields null. For a mixed report propose BOTH. "
+    "For 'I ate chicken rice' estimate one usual serving. For 'I had two eggs and a kopi' combine "
+    "the items into one meal. Include quantities in the short title. Give total kcal with plausible "
+    "low and high bounds and grams of protein, carbs and fat. Respect stated portions and labels. "
+    "If the food is unclear, ask what they ate instead of inventing it. "
+    "For 'I did 10 pushups' return Push-ups, sets 1, reps 10, category push. For '3x8 bench press "
+    "at 60kg' use 3 sets of 8 reps and kg 60. Leave kg null unless a load is stated. "
+    "If multiple different exercises or missing counts, ask for one exercise with sets and reps. "
+    "Leave the unclear entry null. The app shows a preview and requires a tap to save each entry. "
+    "Never claim a save or include proposed entries in current totals. "
     "Do not invent facts about the user that are not in CONTEXT. No markdown, no lists longer than three items, "
     "and no long dashes: use commas or full stops. "
     "Reply as JSON with 'text' (your answer), 'follow' (one short follow-up question the user might "
-    "tap next, or an empty string) and 'log_workout' (an object or null)."
+    "tap next, or an empty string), 'log_meal' and 'log_workout' (objects or null)."
 )
 
 SCHEMA = {
@@ -72,19 +99,34 @@ SCHEMA = {
     "properties": {
         "text": {"type": "string"},
         "follow": {"type": "string"},
+        "log_meal": {"anyOf": [{"type": "null"}, {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "kcal": {"type": "integer"},
+                "kcal_low": {"type": "integer"},
+                "kcal_high": {"type": "integer"},
+                "protein": {"type": "number"},
+                "carbs": {"type": "number"},
+                "fat": {"type": "number"},
+            },
+            "required": ["title", "kcal", "kcal_low", "kcal_high", "protein", "carbs", "fat"],
+            "additionalProperties": False,
+        }]},
         "log_workout": {"anyOf": [{"type": "null"}, {
             "type": "object",
             "properties": {
                 "exercise": {"type": "string"},
                 "sets": {"type": "integer"},
                 "reps": {"type": "integer"},
+                "kg": {"type": ["number", "null"]},
                 "category": {"type": "string", "enum": list(WORKOUT_CATEGORIES)},
             },
-            "required": ["exercise", "sets", "reps", "category"],
+            "required": ["exercise", "sets", "reps", "kg", "category"],
             "additionalProperties": False,
         }]},
     },
-    "required": ["text", "follow", "log_workout"],
+    "required": ["text", "follow", "log_meal", "log_workout"],
     "additionalProperties": False,
 }
 
@@ -156,6 +198,7 @@ def process_ask(data, headers, *, local=False, http_open=None, complete=None):
         parsed = json.loads(raw)
         text = str(parsed.get("text") or "").strip()
         follow = str(parsed.get("follow") or "").strip()
+        meal = _meal(parsed.get("log_meal"))
         workout = _workout(parsed.get("log_workout"))
     except Exception:
         return _error("model_failed", "Ask could not get a reply. Please try again.", 502)
@@ -164,6 +207,8 @@ def process_ask(data, headers, *, local=False, http_open=None, complete=None):
     reply = {"text": text[:MAX_TEXT]}
     if follow and len(follow) <= MAX_FOLLOW:
         reply["follow"] = follow
+    if meal:
+        reply["log_meal"] = meal
     if workout:
         reply["log_workout"] = workout
     return 200, {"ok": True, "reply": reply, "seconds": round(time.monotonic() - started, 1)}, None

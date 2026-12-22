@@ -1,11 +1,12 @@
 /*
- * CUT watch connection: today's steps and active calories from a watch.
+ * CUT watch connection: today's steps, active calories, distance and sleep from a watch.
  *
  * Route A: Fitbit or Pixel Watch through Google Health. The Google token lives in memory only.
  * Route B: Garmin or Polar through Junction's hosted connect page.
  *
  * web/app.js talks to this file only through window.CutWatch:
- * init(ctx), todayHtml(), cardHtml(), handleAction(action, element), clearLocal(), onUser(user).
+ * init(ctx), todayHtml(), cardHtml(), handleAction(action, element), clearLocal(), onUser(user),
+ * history(n).
  */
 (function () {
   "use strict";
@@ -18,10 +19,24 @@
 
   const GSI_URL = "https://accounts.google.com/gsi/client";
   const GOOGLE_SCOPE = "https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly";
+  // Sleep permission. Empty string: only the activity scope is requested, exactly as before.
+  const GOOGLE_SLEEP_SCOPE = "";
+  const SLEEP_STATES = ["ok", "none", "not_granted", "error"];
   const RETURN_PARAMS = ["state", "provider", "error_type", "error"];
   const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
   const SLUG_PATTERN = /^[a-z0-9_]{1,30}$/;
   const PRACTICE_SOURCE = "Practice sample";
+  // Practice mode only: the six days before today, oldest first.
+  const PRACTICE_PAST = [
+    { steps: 6120, active_kcal: 365, distance_km: 4.4, sleep_minutes: 412 },
+    { steps: 9480, active_kcal: 590, distance_km: 6.8, sleep_minutes: 455 },
+    { steps: 5310, active_kcal: 310, distance_km: 3.8, sleep_minutes: 388 },
+    { steps: 10840, active_kcal: 640, distance_km: 7.8, sleep_minutes: 440 },
+    { steps: 7650, active_kcal: 455, distance_km: 5.5, sleep_minutes: 468 },
+    { steps: 8890, active_kcal: 540, distance_km: 6.4, sleep_minutes: 395 },
+  ];
+  const HISTORY_DEFAULT = 7;
+  const HISTORY_MAX = 90;
 
   const KEEP_DAYS = 14;
   const POLL_MS = 20000;
@@ -48,6 +63,10 @@
     generic: "Something went wrong. Try again.",
     returnFailed: "The watch connection did not finish. Try again.",
     noProvider: "No watch is connected yet. Tap Connect to choose one.",
+    todayEmpty: "Connect a watch to see steps, calories burned and sleep here.",
+    todayEmptyNoSleep: "Connect a watch to see steps, calories burned and distance here.",
+    todayOff: "Watch connection is not available right now.",
+    sleepNotShared: "Sleep is not shared yet. Reconnect your watch on Profile to add it.",
     googleOff: "Disconnected on this phone.",
     junctionOff: "Forgotten on this phone only.",
   };
@@ -68,8 +87,18 @@
     ".cw-msg{margin:0 0 12px}",
     ".cw-notes{border-top:1px solid var(--alt);padding-top:6px}",
     ".cw-notes p{margin:6px 0 0}",
-    ".cw-figures{font-weight:900;font-size:17px;line-height:1.3}",
+    ".cw-today h2{margin-bottom:12px}",
+    ".cw-today .cw-lead{margin:0 0 14px}",
     ".cw-today .cw-msg{margin:10px 0 0}",
+    ".cw-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}",
+    ".cw-tile{min-width:0;background:var(--alt);border-radius:18px;padding:12px 14px}",
+    ".cw-num{font-weight:900;font-size:clamp(22px,7vw,28px);line-height:1.15;letter-spacing:-.03em;",
+    "font-variant-numeric:tabular-nums}",
+    ".cw-unit{font-size:13px;font-weight:700;letter-spacing:0;color:var(--ink-2)}",
+    ".cw-label{margin-top:3px;font-size:13px;font-weight:700;color:var(--ink-2)}",
+    ".cw-foot{margin-top:6px;min-height:44px}",
+    ".cw-hint{margin:2px 0 0}",
+    ".cw-today a.link{display:inline-flex;align-items:center;text-decoration:none}",
     ".cw-sync:disabled{opacity:.55}",
   ].join("");
 
@@ -149,6 +178,18 @@
     return number === null ? null : Math.round(number);
   }
 
+  function sleepState(value) {
+    return typeof value === "string" && SLEEP_STATES.indexOf(value) >= 0 ? value : "";
+  }
+
+  // The day that is `back` days before `day` ("YYYY-MM-DD"), in the phone's own calendar.
+  function dayBefore(day, back) {
+    const parts = day.split("-").map(Number);
+    const date = new Date(parts[0], parts[1] - 1, parts[2] - back, 12);
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    return date.getFullYear() + "-" + month + "-" + String(date.getDate()).padStart(2, "0");
+  }
+
   function shortText(value, limit) {
     return typeof value === "string" ? value.trim().slice(0, limit) : "";
   }
@@ -224,6 +265,9 @@
     Object.keys(parsed).forEach((day) => {
       const record = parsed[day];
       if (DAY_PATTERN.test(day) && record && typeof record === "object" && record.day === day) {
+        // Records saved before sleep existed come back with no sleep value and no status.
+        record.sleep_minutes = whole(record.sleep_minutes);
+        record.sleep_status = sleepState(record.sleep_status);
         days[day] = record;
       }
     });
@@ -298,6 +342,7 @@
     if (!user || !client) {
       return;
     }
+    // Only the columns the cut_days table has. Sleep stays on the phone: an unknown column fails the save.
     const row = {
       day: record.day,
       steps: whole(record.steps),
@@ -330,12 +375,19 @@
       source: shortText(watch.source, 40) || "Watch",
       synced_at: new Date().toISOString(),
       route: route,
+      sleep_minutes: whole(watch.sleep_minutes),
+      sleep_status: sleepState(watch.sleep_status),
     };
     if (num(watch.total_kcal) !== null) {
       record.total_kcal = whole(watch.total_kcal);
     }
     const days = readDays();
     const old = days[day];
+    // A reply that says nothing about sleep (Garmin, Polar) keeps the sleep a real watch already gave today.
+    if (old && isLive(old.route) && isLive(route) && !record.sleep_status && old.sleep_status) {
+      record.sleep_minutes = whole(old.sleep_minutes);
+      record.sleep_status = sleepState(old.sleep_status);
+    }
     // Two watches synced in the same minute: keep the one that counted more steps.
     const rival = old && old.route !== route && isLive(old.route) && isLive(route);
     const recent = rival && Date.now() - new Date(old.synced_at).getTime() < FRESH_MS;
@@ -385,6 +437,8 @@
           source: shortText(row.source, 40) || "Watch",
           synced_at: shortText(row.synced_at, 40),
           route: "account",
+          sleep_minutes: whole(row.sleep_minutes),
+          sleep_status: sleepState(row.sleep_status),
         };
         writeDays(days);
         rerender();
@@ -463,8 +517,41 @@
       writeKey(PROVIDER_KEY, "practice");
     }
     messages[route] = "";
-    keepRecord({ source: PRACTICE_SOURCE, steps: 8204, active_kcal: 512, distance_km: 5.9 }, today(), "practice");
+    const sample = {
+      source: PRACTICE_SOURCE,
+      steps: 8204,
+      active_kcal: 512,
+      distance_km: 5.9,
+      sleep_minutes: 437,
+      sleep_status: "ok",
+    };
+    keepRecord(sample, today(), "practice");
+    practicePast();
     rerender();
+  }
+
+  // Sample numbers for the six days before today, so the history view has something to show.
+  function practicePast() {
+    if (!ctx || !ctx.mock) {
+      return;
+    }
+    const days = readDays();
+    const now = today();
+    PRACTICE_PAST.forEach((sample, index) => {
+      const day = dayBefore(now, PRACTICE_PAST.length - index);
+      days[day] = {
+        day: day,
+        steps: sample.steps,
+        active_kcal: sample.active_kcal,
+        distance_km: sample.distance_km,
+        source: PRACTICE_SOURCE,
+        synced_at: new Date().toISOString(),
+        route: "practice",
+        sleep_minutes: sample.sleep_minutes,
+        sleep_status: "ok",
+      };
+    });
+    writeDays(days);
   }
 
   /* ---------- route A: Google Health ---------- */
@@ -509,6 +596,12 @@
     return google.loading;
   }
 
+  // The connect request asks for sleep as well once GOOGLE_SLEEP_SCOPE is filled in.
+  function connectScope() {
+    return GOOGLE_SLEEP_SCOPE ? GOOGLE_SCOPE + " " + GOOGLE_SLEEP_SCOPE : GOOGLE_SCOPE;
+  }
+
+  // Only the activity scope is required: someone who declines sleep still connects.
   function scopeGranted(oauth, reply) {
     if (!oauth || typeof oauth.hasGrantedAllScopes !== "function") {
       return true;
@@ -593,7 +686,7 @@
     try {
       const client = oauth.initTokenClient({
         client_id: cfg.google,
-        scope: GOOGLE_SCOPE,
+        scope: connectScope(),
         callback: (reply) => onGoogleToken(id, run, oauth, reply),
         error_callback: (problem) => onGoogleError(id, run, problem),
       });
@@ -1013,13 +1106,32 @@
     return parts.join("");
   }
 
-  function figure(value, unit, decimals) {
+  function unitHtml(text) {
+    return ` <span class="cw-unit">${esc(text)}</span>`;
+  }
+
+  // Returns the HTML for one figure, or "" when there is no value.
+  function countHtml(value, unit, decimals) {
     const number = num(value);
     if (number === null) {
-      return "- " + unit;
+      return "";
     }
     const text = decimals ? (Math.round(number * 10) / 10).toFixed(1) : fmt(Math.round(number));
-    return text + " " + unit;
+    return esc(text) + (unit ? unitHtml(unit) : "");
+  }
+
+  // 437 minutes reads as "7 h 17 m".
+  function sleepHtml(record) {
+    const minutes = record.sleep_status === "not_granted" ? null : whole(record.sleep_minutes);
+    if (minutes === null) {
+      return "";
+    }
+    return esc(Math.floor(minutes / 60)) + unitHtml("h") + " " + esc(minutes % 60) + unitHtml("m");
+  }
+
+  function tileHtml(label, valueHtml) {
+    const value = valueHtml || "-";
+    return `<div class="cw-tile"><div class="cw-num">${value}</div><div class="cw-label">${esc(label)}</div></div>`;
   }
 
   function todayMessages() {
@@ -1038,34 +1150,76 @@
     }
     const record = todayRecord();
     const connected = googleConnected() || junctionConnected();
-    if (!record && !connected) {
-      return "";
-    }
+    const available = Boolean(cfg.google) || cfg.junction;
     const working = busy.google === SHOWN || busy.junction === SHOWN;
     const off = working ? " disabled" : "";
-    if (!record) {
+    const parts = ['<section class="card cw-today">', "<h2>Your body today</h2>"];
+    if (record) {
+      const time = clock(record.synced_at);
+      const source = shortText(record.source, 40) || "Watch";
+      const from = time ? source + ", synced " + time : source;
+      let side = "";
+      if (connected) {
+        side = `<button class="link cw-sync" data-action="watch-sync"${off}>${working ? "Syncing..." : "Sync"}</button>`;
+      } else if (available) {
+        side = '<a class="link" href="#profile">Connect a watch</a>';
+      }
+      parts.push(
+        '<div class="cw-tiles">',
+        tileHtml("Steps", countHtml(record.steps, "", false)),
+        tileHtml("Active burn", countHtml(record.active_kcal, "kcal", false)),
+        tileHtml("Distance", countHtml(record.distance_km, "km", true)),
+        // Sleep shows only when it can exist: the sleep permission is on, or this record has a value.
+        (GOOGLE_SLEEP_SCOPE || typeof record.sleep_minutes === "number") ? tileHtml("Sleep", sleepHtml(record)) : "",
+        "</div>",
+        `<div class="between cw-foot"><div class="small">${esc(from)}</div>${side}</div>`,
+      );
+      if (GOOGLE_SLEEP_SCOPE && record.sleep_status === "not_granted") {
+        parts.push(`<p class="small cw-hint">${esc(TEXT.sleepNotShared)}</p>`);
+      }
+    } else if (connected) {
       const label = working ? "Syncing..." : "Sync your watch";
-      return [
-        '<section class="card cw-today">',
-        `<button class="btn soft" data-action="watch-sync"${off}>${label}</button>`,
-        todayMessages(),
-        "</section>",
-      ].join("");
+      parts.push(`<button class="btn soft" data-action="watch-sync"${off}>${label}</button>`);
+    } else if (available) {
+      // The connect card lives on Profile: Google sign-in never starts from Today.
+      parts.push(
+        `<p class="muted cw-lead">${esc(GOOGLE_SLEEP_SCOPE ? TEXT.todayEmpty : TEXT.todayEmptyNoSleep)}</p>`,
+        '<a class="btn soft" href="#profile">Connect a watch</a>',
+      );
+    } else {
+      parts.push(`<p class="muted cw-lead">${esc(TEXT.todayOff)}</p>`);
     }
-    const dot = " · ";
-    const burn = "Active burn " + figure(record.active_kcal, "kcal", false);
-    const figures = burn + dot + figure(record.steps, "steps", false) + dot + figure(record.distance_km, "km", true);
-    const time = clock(record.synced_at);
-    const source = shortText(record.source, 40) || "Watch";
-    const from = time ? source + ", synced " + time : source;
-    const link = `<button class="link cw-sync" data-action="watch-sync"${off}>${working ? "Syncing..." : "Sync"}</button>`;
-    return [
-      '<section class="card cw-today">',
-      `<div class="between"><div class="cw-figures">${esc(figures)}</div>${connected ? link : ""}</div>`,
-      `<div class="small">${esc(from)}</div>`,
-      todayMessages(),
-      "</section>",
-    ].join("");
+    parts.push(todayMessages(), "</section>");
+    return parts.join("");
+  }
+
+  // The last n days including today, oldest first, from the records kept on this phone. No network call.
+  function history(n) {
+    if (!ctx) {
+      return [];
+    }
+    const asked = Math.floor(Number(n));
+    const count = Number.isFinite(asked) && asked >= 1 ? Math.min(asked, HISTORY_MAX) : HISTORY_DEFAULT;
+    const list = [];
+    try {
+      const days = readDays();
+      const now = today();
+      for (let back = count - 1; back >= 0; back -= 1) {
+        const day = dayBefore(now, back);
+        const record = days[day] || {};
+        list.push({
+          day: day,
+          steps: whole(record.steps),
+          active_kcal: whole(record.active_kcal),
+          distance_km: num(record.distance_km),
+          sleep_minutes: record.sleep_status === "not_granted" ? null : whole(record.sleep_minutes),
+        });
+      }
+    } catch (error) {
+      console.warn("Watch: the history could not be read.", error);
+      return [];
+    }
+    return list;
   }
 
   /* ---------- the contract ---------- */
@@ -1192,5 +1346,6 @@
     handleAction: handleAction,
     clearLocal: clearLocal,
     onUser: onUser,
+    history: history,
   };
 })();

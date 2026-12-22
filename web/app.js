@@ -51,7 +51,7 @@
     if (url.hash) {
       const raw = url.hash.slice(1);
       const marker = raw.indexOf("?");
-      const route = marker >= 0 ? raw.slice(0, marker) : (/^(today|gym|proof|profile|more)(?:&|$)/.test(raw) ? raw.split("&")[0] : "");
+      const route = marker >= 0 ? raw.slice(0, marker) : (/^(today|gym|ask|proof|profile|more)(?:&|$)/.test(raw) ? raw.split("&")[0] : "");
       const paramText = marker >= 0 ? raw.slice(marker + 1) : route ? raw.slice(route.length + 1) : raw;
       const params = new URLSearchParams(paramText);
       names.forEach((name) => params.delete(name));
@@ -300,7 +300,7 @@
   function currentRoute() {
     if (location.hash === "#more") history.replaceState(null, "", "#profile");
     const route = location.hash.slice(1);
-    if (["today", "gym", "proof", "profile"].includes(route)) return route;
+    if (["today", "gym", "ask", "proof", "profile"].includes(route)) return route;
     location.hash = "#today";
     return "today";
   }
@@ -308,8 +308,30 @@
     state.route = "today";
     location.hash = "#today";
   }
+  // Keep the photo log usable even if the optional dietitian module is offline.
+  let askView, loadingAsk, askOwner;
+  async function renderAsk(app) {
+    const owner = state.user?.id || "guest";
+    if (askOwner !== owner) { askView = null; askOwner = owner; }
+    if (!askView) {
+      app.innerHTML = '<p class="card">Opening Ask Cut…</p>';
+      try {
+        loadingAsk ||= import("/web/dietitian/arena.mjs");
+        const { createArenaAsk } = await loadingAsk;
+        if (state.route !== "ask" || owner !== askOwner) return;
+        askView ||= createArenaAsk({state, dayKey, uid, mealValues, mealMacros});
+      } catch {
+        loadingAsk = null;
+        if (state.route === "ask") app.innerHTML = '<p class="card">Ask is unavailable. <button class="link" data-action="retry-ask">Retry</button></p>';
+        return;
+      }
+    }
+    const view = askView();
+    if (app.firstChild !== view) app.replaceChildren(view);
+  }
   function render() {
-    const welcome = Boolean(!mock && state.supabase && !state.user && !state.authUnavailable &&
+    document.body.classList.toggle("asking", state.route === "ask");
+    const welcome = Boolean(state.route !== "ask" && !mock && state.supabase && !state.user && !state.authUnavailable &&
       !state.expired && !state.authBanner && !authReplyPresent() && !localStorage.getItem("cutSignupDismissed"));
     document.body.classList.toggle("welcoming", welcome);
     if (welcome) {
@@ -319,16 +341,16 @@
         <ul>
           <li>A photo logs a meal with a calorie estimate you can adjust</li>
           <li>A photo logs your workout</li>
-          <li>See how accurate the AI really is</li>
+          <li>Ask Cut what to eat next based on your goals and meals</li>
         </ul>
         <button class="btn lime" data-action="google">Sign up with Google</button>
+        <a class="btn soft" href="/web/dietitian/demo.html">Try Ask with a demo profile</a>
         <button class="link" data-action="dismiss-signup">Try it first</button>
       </section>`;
       renderToast();
       return;
     }
     document.body.dataset.route = state.route;
-    $("#cameraButton small").textContent = state.route === "gym" ? "Workout" : "Food";
     document
       .querySelectorAll(".nav [data-route]")
       .forEach((link) => link.classList.toggle("active", link.dataset.route === state.route));
@@ -360,6 +382,8 @@
       renderToday(app);
     } else if (state.route === "gym") {
       renderGym(app);
+    } else if (state.route === "ask") {
+      renderAsk(app);
     } else if (state.route === "proof") {
       renderProof(app);
     } else {
@@ -713,6 +737,7 @@
           <div><h1>${esc(user ? name || email || "Signed in" : "Guest")}</h1>
           ${name && email ? `<div class="note">${esc(email)}</div>` : ""}</div>
         </div>
+        <a class="link" href="/web/onboarding/index.html">Personalise Cut</a> <a class="link" href="#proof">How accurate is it? See the proof</a>
         <div id="account"></div>${state.free == null || getKey() || mock ? "" : `<p class="note">Free photos left today: ${esc(state.free)}</p>`}</section>
         <div class="stats">
           <div>Today<strong>about ${fmt(calorieSummary().kcal)} kcal</strong></div>
@@ -1301,7 +1326,9 @@
   function getKey() {
     return $("#apiKey")?.value || sessionKey || localStorage.getItem("cutOpenAIKey") || "";
   }
+  let photoKind;
   function openCameraSheet() {
+    photoKind = "food";
     openSheet(
       "Add a photo",
       `<div class="grid">
@@ -1516,6 +1543,7 @@
       render();
       return;
     }
+    if (state.route === "ask") render();
     try {
       const status = await api("/api/status");
       state.free = status.free_left ?? null;
@@ -1633,8 +1661,10 @@
       state.viewWorkout = target.closest("[data-workout]").dataset.workout;
       return;
     }
-    if (action === "camera" || action === "retake") {
-      if (state.route === "gym") {
+    if (action === "retry-ask") { render(); return; }
+    if (action === "food-camera" || action === "camera" || action === "retake") {
+      if (state.route === "gym" && action !== "food-camera") {
+        photoKind = "gym";
         $("#cameraInput").click();
         return;
       }
@@ -1674,6 +1704,7 @@
     if (action === "cancel-delete-phone") { state.confirmPhone = false; render(); return; }
     if (action === "dismiss-signup") { localStorage.setItem("cutSignupDismissed", "1"); goToday(); render(); return; }
     if (action === "library") {
+      photoKind = state.route === "gym" ? "gym" : "food";
       closeSheet();
       $("#libraryInput").click();
       return;
@@ -1708,7 +1739,7 @@
       return;
     }
     if (action === "confidence") {
-      location.hash = "#proof";
+      mealDetail(target.dataset.id);
       return;
     }
     if (action === "portion") {
@@ -2043,7 +2074,8 @@
       if (meal) { persistMeal(meal); saveLocal(); }
     }
     if (event.target.id === "cameraInput" || event.target.id === "libraryInput") {
-      const kind = state.route === "gym" ? "gym" : "food";
+      const kind = photoKind || (state.route === "gym" ? "gym" : "food");
+      photoKind = null;
       handlePhoto(event.target.files?.[0], kind);
       event.target.value = "";
     }

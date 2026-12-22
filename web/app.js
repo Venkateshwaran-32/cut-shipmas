@@ -575,7 +575,7 @@
         <span style="flex:1">
         <b>${esc(item.exercise)}</b>
         ${categories.has(item.category) ? `<span class="pill on">${esc(categories.get(item.category))}</span>` : ""}
-        <span class="muted"> · ${esc(item.sets)} x ${esc(item.reps)}${item.kg == null ? "" : ` · ${esc(item.kg)} kg`}</span>
+        <span class="muted" style="white-space:nowrap"> · ${esc(item.sets)} x ${esc(item.reps)}${item.kg == null ? "" : ` · ${esc(item.kg)} kg`}</span>
         </span>
         <button class="link" data-action="edit-workout" data-id="${esc(item.id)}">Change</button>
         <button class="link" data-action="delete-workout" data-id="${esc(item.id)}">Delete</button>

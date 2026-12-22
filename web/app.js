@@ -380,6 +380,21 @@
   }
   function modelItems(meal) { return meal.result?.analysis?.items || meal.detail?.items || []; }
   function modelKcal(meal) { const r = meal.result || meal; return Number(r.kcal) || Math.round(((Number(r.kcal_low) || 0) + (Number(r.kcal_high) || 0)) / 20) * 10; }
+  // Protein, carbs and fat follow the sliders: each item's share moves with its grams.
+  function mealMacros(meal) {
+    const r = meal.result || {}, items = modelItems(meal), gs = meal.adjusted?.items;
+    const flat = meal.adjusted && modelKcal(meal) ? Number(meal.adjusted.kcal) / Math.max(1, modelKcal(meal)) : (Number(meal.portion) || 1);
+    const perItem = Array.isArray(gs) && items.length > 0 && gs.length === items.length && items.every((it) => Number(it.grams) > 0);
+    const part = (key) => {
+      const whole = Number(r[key]) || 0;
+      if (!perItem) return whole * flat;
+      const base = items.reduce((sum, it) => sum + (Number(it[key]) || 0), 0);
+      if (!(base > 0)) return whole * flat;
+      const now = items.reduce((sum, it, i) => sum + (Number(it[key]) || 0) * (Number(gs[i]) || 0) / Number(it.grams), 0);
+      return whole * now / base;
+    };
+    return { protein: part("protein"), carbs: part("carbs"), fat: part("fat") };
+  }
   function mealValues(meal) {
     const r = meal.result || meal, ratio = meal.adjusted ? (meal.adjusted.kcal / Math.max(1, modelKcal(meal))) : (meal.portion || 1);
     return { kcal: Math.round(meal.adjusted?.kcal ?? modelKcal(meal) * (meal.portion || 1)), low: Math.round((meal.adjusted?.low ?? Number(r.kcal_low) * ratio) || 0), high: Math.round((meal.adjusted?.high ?? Number(r.kcal_high) * ratio) || 0) };
@@ -464,7 +479,7 @@
         <div class="big-kcal">about ${fmt(mealValues(meal).kcal)} kcal</div><div class="range">likely ${fmt(mealValues(meal).low)}${mealValues(meal).low === mealValues(meal).high ? "" : ` to ${fmt(mealValues(meal).high)}`} kcal</div>
         <div class="row">
         ${meal.adjusted ? `<span class="confidence">adjusted by you</span>` : `<button class="confidence" data-action="confidence" data-id="${esc(meal.id)}">${esc(result.confidence)} confidence</button>`}
-        ${Math.abs((4 * result.protein + 4 * result.carbs + 9 * result.fat) - result.kcal) / Math.max(1, result.kcal) <= 0.15 ? `<span class="muted">Protein ${esc(Math.round(result.protein * meal.portion))} g · Carbs ${esc(Math.round(result.carbs * meal.portion))} g · Fat ${esc(Math.round(result.fat * meal.portion))} g</span>` : `<span class="muted">Macros not shown: the model's numbers did not add up.</span>`}
+        ${Math.abs((4 * result.protein + 4 * result.carbs + 9 * result.fat) - result.kcal) / Math.max(1, result.kcal) <= 0.15 ? `<span class="muted">Protein ${esc(Math.round(mealMacros(meal).protein))} g · Carbs ${esc(Math.round(mealMacros(meal).carbs))} g · Fat ${esc(Math.round(mealMacros(meal).fat))} g</span>` : `<span class="muted">Macros not shown: the model's numbers did not add up.</span>`}
         </div>${result.status === "needs_info" && result.question ? questionHtml(meal) : ""}</div>
         </section>`;
   }

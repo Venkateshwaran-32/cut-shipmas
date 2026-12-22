@@ -447,13 +447,13 @@
         <b style="left:${Math.min(98, (state.target / max) * 100)}%">
         </b>
         </div>`;
-    app.innerHTML = `<section class="card">
+    app.innerHTML = `${window.CutHistory ? window.CutHistory.homeHtml("budget") : ""}<section class="card">
         <div class="between">
         <h1>Eaten today</h1>
         <button class="link" data-action="target">of ${fmt(state.target)} kcal</button>
         </div>
         <div class="big-kcal">about ${fmt(sums.kcal)} kcal</div><div class="range">${likelyText(sums.low, sums.high)}</div>${bar}<p class="muted">${esc(sentence)}</p>
-        </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${window.CutHistory ? window.CutHistory.homeHtml("budget") : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">${gymChecksHtml(true)}</div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
+        </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">${gymChecksHtml(true)}</div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
         <h2>Start with a photo</h2>
         <p class="muted">No meal in front of you? Photograph any packaged snack.</p>
         <div class="empty-actions">

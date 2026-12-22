@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildContext,readProfile,consultation,estimate} from '../web/dietitian/context.mjs';
-import {answer,advice,canRemember,compare,validateAction} from '../web/dietitian/coach.mjs';
+import {answer,advice,canRemember,compare,validateAction,logDrafts} from '../web/dietitian/coach.mjs';
 
 const day='2026-12-22';
 const profile=JSON.stringify({version:1,goal:'muscle_gain',age:30,weight_kg:60,height_cm:164,days:['Tue','Fri'],lunch:'13:30',meal_sgd:0});
@@ -201,4 +201,35 @@ test('Arena projection handles portions and excludes keys, auth, images and miss
   const adjusted=arenaBundle(state,values,()=>({protein:18,fat:0,carbs:0}));
   assert.equal(context({bundle:adjusted}).intake.protein,18);
   assert.equal(adjusted.meals[0].fat,null);
+});
+
+test('Ask returns separate drafts, writes only after confirmation, and counts each sample entry once',async()=>{
+  const demo=createDemo(day);
+  const meal={title:'One chicken rice',kcal:600,kcal_low:490,kcal_high:740,protein:30,carbs:75,fat:20};
+  const workout={exercise:'Push-ups',sets:1,reps:10,category:'push'};
+  const reply=await answer('I ate chicken rice and did 10 pushups',empty,async()=>({
+    text:'Review these entries.',log_meal:{...meal,user_id:'ignored'},log_workout:workout
+  }));
+  assert.equal(reply.drafts.length,2);
+  const [food,gym]=reply.drafts;
+  assert.deepEqual(food.entry,meal);
+  assert.match(gym.detail,/1 set × 10 reps/);
+  const snapshot=()=>buildContext(demo.snapshot());
+  assert.equal(snapshot().intake.kcal,1200);
+  assert.equal(snapshot().training.length,1);
+  for (let i=0;i<2;i++) {
+    await demo.logMeal(food.value,'meal-id',food.entry);
+    await demo.handlers.logWorkout(gym.value,'workout-id',gym.entry);
+  }
+  assert.equal(snapshot().intake.kcal,1800);
+  assert.equal(snapshot().intake.protein,80);
+  assert.equal(snapshot().training.length,2);
+  assert.equal(snapshot().training.at(-1).reps,10);
+  assert.equal(createDemo(day).bundle.activities.length,1);
+});
+
+test('Advice and malformed model results never create log cards',()=>{
+  assert.deepEqual(logDrafts({text:'You could try a sandwich.'}),[]);
+  assert.deepEqual(logDrafts({log_meal:{title:'Rice'},log_workout:{exercise:'Push-ups',sets:0,reps:10}}),[]);
+  assert.deepEqual(logDrafts({log_workout:{exercise:'Squat',sets:3,reps:5,kg:-25}}),[]);
 });

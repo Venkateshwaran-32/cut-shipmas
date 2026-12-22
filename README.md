@@ -26,6 +26,7 @@ Built at the Codex Community Hackathon SG ("Shipmas"), 22 Dec 2026, on a calorie
 | Tap "Snap your workout" and photograph the machine, or yourself exercising | Names the exercise and its category (Legs, Push, Pull, Core, Cardio). A clear photo logs itself, with Change and Undo. An unclear one asks "Which one?" |
 | Take a workout photo with the Food button by mistake | Moves it to Gym by itself |
 | Ask a question, for example "I have $6 and I just trained. What should I eat?" | Answers with an AI model, using today's meals, targets and workouts |
+| Tell Ask “I ate chicken rice and did 10 push-ups” | Review the estimated calories and macros, then tap Add meal or Add workout to save each entry for today |
 | Open Proof | Shows how the calorie estimates scored against lab-weighed plates, misses included |
 | Tap "Add" on the home screen card | Puts CUT on the phone's home screen like an app |
 

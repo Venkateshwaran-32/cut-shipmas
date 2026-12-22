@@ -143,7 +143,24 @@ function show(index, focus = true) {
   back.hidden = !step;
   back.textContent = saved ? 'Delete' : 'Back';
   next.querySelector('span').textContent = saved ? 'Edit profile' : last ? 'Save profile' : step === 3 ? 'Review profile' : 'Continue';
+  document.querySelector('#consult')?.remove();
+  document.querySelector('#try-demo')?.remove();
+  if (step === 0 && location.pathname.includes('/onboarding/')) {
+    const demo = document.createElement('a');
+    demo.id = 'try-demo';
+    demo.href = '../dietitian/demo.html';
+    demo.textContent = 'Skip setup and try a demo profile →';
+    form.prepend(demo);
+  }
   if (last) review();
+  if (saved && (location.pathname.includes('/onboarding/') || location.href === 'about:srcdoc')) {
+    const link = document.createElement('a');
+    link.id = 'consult';
+    link.href = '/?consult#ask';
+    link.textContent = 'Meet your dietitian →';
+    link.style.cssText = 'display:block;text-align:center;background:var(--lime);color:var(--ink);border-radius:40px;padding:15px;font-weight:800;text-decoration:none;margin-top:18px';
+    form.append(link);
+  }
   if (focus) {
     heading.focus({preventScroll: true});
     window.scrollTo(0, 0);
@@ -187,6 +204,7 @@ form.addEventListener('submit', event => {
   }
   saved = true;
   show(step);
+  document.querySelector('#consult')?.click();
 });
 
 try {

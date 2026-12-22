@@ -1,7 +1,7 @@
 # Cut onboarding
 
-This feature lives entirely in `web/onboarding/`. To preview it from the repository root, run
-`python3 -m http.server 8143 --bind 127.0.0.1 --directory web/onboarding` and open http://127.0.0.1:8143/.
+From a full checkout, run `python3 server.py` and open [Personalise Cut](http://127.0.0.1:8787/web/onboarding/index.html).
+Save to open the consultation or choose the demo to skip setup and use a fictional profile.
 Use sample data on shared devices. Saving writes only to this browser and origin. Reload to edit or delete the profile.
 
 ## Planner handoff

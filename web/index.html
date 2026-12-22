@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>CUT</title>
     <link rel="stylesheet" href="/web/app.css" />
+    <link rel="stylesheet" href="/web/dietitian/ask.css" />
     <script defer src="/web/watch.js"></script>
     <script defer src="/web/app.js"></script>
   </head>
@@ -24,10 +25,10 @@
     <nav class="nav" aria-label="Main navigation">
       <a href="#today" data-route="today"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z"/></svg>Today</a>
       <a href="#gym" data-route="gym"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4m3-8v12m3-10v8m0-4h8m0-4v8m3-10v12m3-8v4"/></svg>Gym</a>
-      <button class="camera" id="cameraButton" data-action="camera">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><small>Food</small>
+      <a href="#ask" class="camera" data-route="ask" aria-label="Ask Cut"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 1-9 9q-2 0-4-1l-5 2 1.5-5A9 9 0 1 1 21 11Z"/><path d="M12 6q0 5 5 5-5 0-5 5 0-5-5-5 5 0 5-5Z" fill="currentColor" stroke-width="1"/></svg><small>Ask</small></a>
+      <button class="food" id="cameraButton" data-action="food-camera">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>Food
       </button>
-      <a href="#proof" data-route="proof"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16v-5m7 5V4m7 12V8"/></svg>Proof</a>
       <a href="#profile" data-route="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0"/></svg>Profile</a>
     </nav>
     <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />

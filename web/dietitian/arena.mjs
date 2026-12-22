@@ -14,16 +14,16 @@ export function arenaBundle(state, mealValues, mealMacros) {
       kcal:counted?kcal:null,kcal_low:r.kcal_low==null?null:low,kcal_high:r.kcal_high==null?null:high,
       protein:grams('protein'),fat:grams('fat'),carbs:grams('carbs')};
   });
-  const activities=state.workouts.map(({day,exercise})=>({day,type:exercise}));
+  const activities=state.workouts.map(({day,exercise,sets,reps,kg})=>({day,type:exercise,sets,reps,kg}));
   return {settings:{kcal_target:state.settings?.target_kcal},meals,activities};
 }
 
-export function createArenaAsk({state,dayKey,uid,mealValues,mealMacros}) {
+export function createArenaAsk({state,dayKey,uid,mealValues,mealMacros,logHandlers}) {
   const connection=window.cutDietitian;
   return createDietitian({
     snapshot:()=>({day:dayKey(),time:new Date().toTimeString().slice(0,5),
       bundle:arenaBundle(state,mealValues,mealMacros),future:connection?.snapshot?.()}),
-    makeId:uid,provider:connection?.reply,handlers:connection?.actions,
+    makeId:uid,provider:connection?.reply,handlers:{...connection?.actions,...logHandlers},
     onboarding:'/web/onboarding/index.html',demoUrl:'/web/dietitian/demo.html',logUrl:'#today'
   });
 }

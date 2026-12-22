@@ -18,9 +18,20 @@ export function createDemo(day) {
   }));
   const bundle={meals,settings:{kcal_target:2100,protein_target_g:85,window_start:'08:00',window_end:'20:00'},
     weighins:[{day:yesterday,kg:62},{day,kg:62.2}],activities:[{day:yesterday,type:'strength',minutes:45}]};
+  const activities=bundle.activities;
   return {storage,bundle,
     snapshot:()=>({day,time:'14:00',bundle}),
-    async logMeal(title,id) {
+    handlers:{
+      async logWorkout(title,id,entry) {
+        if (!activities.some(w=>w.id===id)) activities.push({id,day,type:title,sets:entry.sets,reps:entry.reps,kg:entry.kg});
+        return 'Added to the sample workout log only.';
+      }
+    },
+    async logMeal(title,id,entry) {
+      if (entry) {
+        if (!meals.some(m=>m.id===id)) meals.push({...entry,id,day,eaten_at:day+'T14:00:00+08:00',status:'done'});
+        return 'Added to the sample food log only.';
+      }
       if (!meals.some(m=>m.id===id)) meals.unshift({id,title,day,eaten_at:day+'T14:00:00+08:00',status:'done'});
       return 'Added to the sample log only. No nutrient estimate.';
     }

@@ -72,7 +72,7 @@ export function createDietitian({snapshot,logMeal,provider,handlers={},makeId=()
   const main = div('ask-scroll');
   main.setAttribute('aria-live','polite');
   const dialog = el('dialog',{class:'ask-dialog','aria-labelledby':'ask-dialog-title'});
-  const field = el('textarea',{rows:1,maxlength:600,placeholder:'Ask about food or goals…','aria-label':'Message Cut'});
+  const field = el('textarea',{rows:1,maxlength:600,placeholder:'Ask or log a meal or workout…','aria-label':'Message Cut'});
   const send = tool('up','Send message',()=>submit(field.value));
   const footer = div('ask-footer',div('ask-input',field,send));
   const header = div('ask-top');
@@ -93,7 +93,9 @@ export function createDietitian({snapshot,logMeal,provider,handlers={},makeId=()
   const demoLink=()=>el('a',{class:'ask-link',href:demoUrl},'Try a demo profile');
   function sampleLog() {
     const c=ctx();
-    modal('Sample food log',para('Fictional entries for Kai. Reload to reset.'),
+    modal('Sample log',para('Fictional entries for Kai. Reload to reset.'),
+      ...c.training.filter(w=>w.day===c.day).map(w=>div('ask-action',el('strong',null,w.type),
+        para(w.sets+' × '+w.reps+(w.kg?' · '+w.kg+' kg':'')))),
       ...c.meals.slice().reverse().map(m=>div('ask-action',el('strong',null,m.title),
         para((m.day===c.day?'Today':'Yesterday')+' · '+(m.kcal==null?'No estimate':m.kcal+' kcal · '+m.protein+' g protein')))));
   }
@@ -191,21 +193,30 @@ export function createDietitian({snapshot,logMeal,provider,handlers={},makeId=()
       },
       event: async v=>{local.events.push(v); return 'Added to this chat only.';},
       inventory:async v=>{local.inventory=[v]; return 'Ingredients updated in this chat.';},
-      ...handlers
+      ...handlers,
+      // Free-text practice replies have no nutrition estimate for the real log.
+      ...(!a.entry && a.type==='logMeal' ? {logMeal} : {})
     }[a.type];
-    const scope = handlers[a.type] ? '' : ({preference:sample?' · Demo only':' · This browser',event:' · This chat',inventory:' · Replace list in chat',logMeal:' · Now'})[a.type] || '';
+    const scope = a.entry ? (sample?' · Demo only':' · Today') : handlers[a.type] ? '' : ({preference:sample?' · Demo only':' · This browser',event:' · This chat',inventory:' · Replace list in chat',logMeal:' · Now'})[a.type] || '';
     const card=div('ask-action',el('strong',null,actionNames[a.type]+scope),para(a.value));
+    if (a.detail) card.append(para(a.detail));
     if (msg.status) card.append(para(msg.status));
-    if (msg.done && msg.status?.startsWith('✓') && a.type==='logMeal')
-      card.append(sample ? button('View sample food log',sampleLog,'ask-link') : el('a',{class:'ask-link',href:logUrl},'View food log →'));
+    if (msg.done && msg.status?.startsWith('✓') && ['logMeal','logWorkout'].includes(a.type)) {
+      const gym=a.type==='logWorkout';
+      card.append(sample ? button('View sample log',sampleLog,'ask-link') :
+        el('a',{class:'ask-link',href:gym?'#gym':logUrl},gym?'View Gym →':'View food log →'));
+    }
     if (typeof handler!=='function') card.append(para(a.type==='logMeal' ?
       'Nothing logged. Use Food to add a photo in this version of Cut.' : 'Preview only · Planner not connected. Nothing changed.'));
     else if (!msg.done) {
-      const confirm=button(a.type==='compare'?'Compare':'Confirm',async()=>{
+      const confirm=button(a.entry ? (a.type==='logMeal'?'Add meal':'Add workout') : a.type==='compare'?'Compare':'Confirm',async()=>{
         if (msg.done || busy) return;
+        if (msg.day && msg.day!==snapshot().day) {
+          msg.done=true; msg.status='The date changed. Send a new message to log for today.'; paint(true); return;
+        }
         msg.done=true; msg.status='Working…'; paint(true);
         try {
-          const result=await handler(a.value,msg.id);
+          const result=await handler(a.value,msg.id,a.entry);
           msg.status='✓ '+(typeof result==='string' && result && !privateText.test(result) ? result : 'Completed');
         } catch { msg.done=false; msg.status='Couldn’t confirm. Check before retrying.'; }
         paint(true);
@@ -232,6 +243,7 @@ export function createDietitian({snapshot,logMeal,provider,handlers={},makeId=()
         b.append(el('span',null,q),icon('go'));
         main.append(b);
       }
+      if (provider) main.append(div('ask-disclosure','Try “I ate chicken rice” or “I did 10 push-ups”. Review each entry before saving.'));
       if (c.profile && !sample) main.append(demoLink());
     } else {
       const intro=button(el('span',null,advice(c).title),()=>{
@@ -244,6 +256,7 @@ export function createDietitian({snapshot,logMeal,provider,handlers={},makeId=()
         const item=div('ask-'+msg.role,para(msg.text));
         if (msg.role !== 'user') item.prepend(div('ask-author',mascot(),msg.demo?'Cut · Demo':'Cut'));
         if (msg.action) item.append(actionCard(msg));
+        for (const draft of msg.drafts || []) item.append(actionCard(draft));
         if (msg === history.at(-1) && !busy) {
           if (msg.retry) item.append(button('Retry',()=>{history.splice(-2);submit(msg.retry);},'ask-btn'));
           else if (msg.follow) item.append(button(msg.follow,()=>submit(msg.follow),'ask-follow'));
@@ -267,7 +280,10 @@ export function createDietitian({snapshot,logMeal,provider,handlers={},makeId=()
       if (!provider) await new Promise(resolve=>setTimeout(resolve,330));
       const result=await Promise.race([answer(q,context,provider,controller.signal),
         new Promise((_,reject)=>controller.signal.addEventListener('abort',()=>reject(Error('Timeout')),{once:true}))]);
-      if (thread===token) history.push({...result,role:'assistant',demo:!provider,id:makeId()});
+      if (thread===token) {
+        const drafts=(result.drafts || []).map(action=>({id:makeId(),day:context.day,action}));
+        history.push({...result,drafts,role:'assistant',demo:!provider,id:makeId()});
+      }
     } catch {
       if (thread===token) history.push({role:'assistant',text:'I couldn’t get a reply. Please try again.',retry:q,demo:!provider});
     } finally {

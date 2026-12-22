@@ -125,9 +125,11 @@
         settings: state.settings,
       }),
       );
+      return true;
     } catch {
       state.meals.forEach((meal) => delete meal.thumb);
       showToast({ text: "Phone storage is full. Old photo thumbnails were removed." });
+      return false;
     }
   };
   const todayMeals = () => state.meals.filter((item) => item.day === dayKey());
@@ -319,7 +321,7 @@
         loadingAsk ||= import("/web/dietitian/arena.mjs");
         const { createArenaAsk } = await loadingAsk;
         if (state.route !== "ask" || owner !== askOwner) return;
-        askView ||= createArenaAsk({state, dayKey, uid, mealValues, mealMacros});
+        askView ||= createArenaAsk({state, dayKey, uid, mealValues, mealMacros, logHandlers: askLogHandlers(owner)});
       } catch {
         loadingAsk = null;
         if (state.route === "ask") app.innerHTML = '<p class="card">Ask is unavailable. <button class="link" data-action="retry-ask">Retry</button></p>';
@@ -504,7 +506,7 @@
     }
     const result = meal.result;
     return `<section class="card meal" data-action="meal-detail" data-id="${esc(meal.id)}">
-        <img class="thumb" src="${esc(meal.thumb)}">
+        ${meal.thumb ? `<img class="thumb" src="${esc(meal.thumb)}" alt="">` : ""}
         <div class="meal-body">
         <div class="meal-title">${esc(result.title)}</div>
         <div class="big-kcal">about ${fmt(mealValues(meal).kcal)} kcal</div><div class="range">${likelyText(mealValues(meal).low, mealValues(meal).high)}</div>
@@ -1285,9 +1287,9 @@
   function lastWeight(name) {
     return previousWorkout(name, true)?.kg ?? null;
   }
-  function logWorkout(name, sets, reps, kg, source, asPlanned, equipment = "", category) {
-    const record = {
-      id: uid(),
+  function workoutRecord(id, name, sets, reps, kg, source, asPlanned, equipment = "", category) {
+    return {
+      id,
       user_id: state.user?.id || null,
       day: dayKey(),
       done_at: new Date().toISOString(),
@@ -1300,20 +1302,52 @@
       as_planned: asPlanned,
       ...(categories.has(category) || category === "other" ? { category } : {}),
     };
+  }
+  function logWorkout(...args) {
+    const record = workoutRecord(uid(), ...args);
     state.workouts.push(record);
     persistWorkout(record);
     return record;
   }
-  // Lets Ask add a workout the user describes in chat. Returns true only when it was logged.
-  window.cutApp = {
-    logWorkout: (w) => {
-      if (!w || typeof w.exercise !== "string" || !w.exercise.trim()) return false;
-      const sets = Math.round(Number(w.sets)), reps = Math.round(Number(w.reps));
-      if (!(sets >= 1 && sets <= 50 && reps >= 1 && reps <= 2000)) return false;
-      logWorkout(w.exercise.trim().slice(0, 60), sets, reps, null, "manual", false, "", w.category);
-      return true;
-    },
-  };
+  // A confirmation owns a stable id, so retrying a failed upsert cannot duplicate it.
+  function askLogHandlers(owner) {
+    const sameOwner = () => (state.user?.id || "guest") === owner;
+    async function save(record, isMeal) {
+      if (!sameOwner()) throw Error("Account changed");
+      const items = isMeal ? state.meals : state.workouts;
+      if (items.some(item => item.id === record.id)) return;
+      if (state.user) {
+        if (!state.client) throw Error("No connection");
+        const result = await (isMeal ? persistMeal(record) : persistWorkout(record));
+        if (result?.error || !sameOwner()) throw Error("Save failed");
+        // Account synchronisation can replace the arrays while the request runs.
+        const current = isMeal ? state.meals : state.workouts;
+        if (!current.some(item => item.id === record.id)) current.push(record);
+      } else {
+        items.push(record);
+        if (!saveLocal()) {
+          items.pop();
+          throw Error("No storage");
+        }
+      }
+      if (!isMeal) state.gymDay = null;
+      if (state.route !== "ask") render();
+    }
+    return {
+      async logMeal(title, id, meal) {
+        if (!meal) throw Error("Missing estimate");
+        const result = { ...meal, status: "done", confidence: "low", question: null,
+          analysis: { items: [], assumptions: ["Estimated from your description in Ask. Adjust the portion if needed."] } };
+        await save({ id, day: dayKey(), eaten_at: new Date().toISOString(), portion: 1, thumb: null, result }, true);
+        return "Meal added to Today.";
+      },
+      async logWorkout(title, id, workout) {
+        const { sets, reps, kg, category } = workout;
+        await save(workoutRecord(id, title, sets, reps, kg, "manual", false, "", category), false);
+        return "Workout added to Gym.";
+      },
+    };
+  }
   function editWorkout(id) {
     const item = state.workouts.find((row) => row.id === id);
     if (!item) {
@@ -1417,7 +1451,7 @@
         status: result.status,
       },
     };
-    await state.client.from("cut_meals").upsert(row);
+    return state.client.from("cut_meals").upsert(row);
   }
   async function uploadWorkout(item, userId) {
     const row = { ...item, user_id: userId };
@@ -1435,7 +1469,7 @@
       saveLocal();
       return;
     }
-    await uploadWorkout(item, state.user.id);
+    return uploadWorkout(item, state.user.id);
   }
   async function persistSettings() {
     state.settings = {

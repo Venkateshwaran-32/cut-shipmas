@@ -51,7 +51,7 @@
     if (url.hash) {
       const raw = url.hash.slice(1);
       const marker = raw.indexOf("?");
-      const route = marker >= 0 ? raw.slice(0, marker) : (/^(today|gym|ask|profile|more)(?:&|$)/.test(raw) ? raw.split("&")[0] : "");
+      const route = marker >= 0 ? raw.slice(0, marker) : (/^(today|gym|ask|proof|profile|more)(?:&|$)/.test(raw) ? raw.split("&")[0] : "");
       const paramText = marker >= 0 ? raw.slice(marker + 1) : route ? raw.slice(route.length + 1) : raw;
       const params = new URLSearchParams(paramText);
       names.forEach((name) => params.delete(name));
@@ -300,7 +300,7 @@
   function currentRoute() {
     if (location.hash === "#more") history.replaceState(null, "", "#profile");
     const route = location.hash.slice(1);
-    if (["today", "gym", "ask", "profile"].includes(route)) return route;
+    if (["today", "gym", "ask", "proof", "profile"].includes(route)) return route;
     location.hash = "#today";
     return "today";
   }
@@ -384,6 +384,8 @@
       renderGym(app);
     } else if (state.route === "ask") {
       renderAsk(app);
+    } else if (state.route === "proof") {
+      renderProof(app);
     } else {
       renderProfile(app);
     }
@@ -735,7 +737,7 @@
           <div><h1>${esc(user ? name || email || "Signed in" : "Guest")}</h1>
           ${name && email ? `<div class="note">${esc(email)}</div>` : ""}</div>
         </div>
-        <a class="link" href="/web/onboarding/index.html">Personalise Cut</a>
+        <a class="link" href="/web/onboarding/index.html">Personalise Cut</a> <a class="link" href="#proof">How accurate is it? See the proof</a>
         <div id="account"></div>${state.free == null || getKey() || mock ? "" : `<p class="note">Free photos left today: ${esc(state.free)}</p>`}</section>
         <div class="stats">
           <div>Today<strong>about ${fmt(calorieSummary().kcal)} kcal</strong></div>

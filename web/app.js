@@ -395,6 +395,13 @@
     };
     return { protein: part("protein"), carbs: part("carbs"), fat: part("fat") };
   }
+  // A low end of 0 beside a real estimate means "depends how much of it you eat": say "up to", not "0 to".
+  function likelyText(low, high) {
+    const lo = Number(low) || 0, hi = Number(high) || 0;
+    if (lo === hi) return `likely ${fmt(lo)} kcal`;
+    if (lo <= 0) return `likely up to ${fmt(hi)} kcal`;
+    return `likely ${fmt(lo)} to ${fmt(hi)} kcal`;
+  }
   function mealValues(meal) {
     const r = meal.result || meal, ratio = meal.adjusted ? (meal.adjusted.kcal / Math.max(1, modelKcal(meal))) : (meal.portion || 1);
     return { kcal: Math.round(meal.adjusted?.kcal ?? modelKcal(meal) * (meal.portion || 1)), low: Math.round((meal.adjusted?.low ?? Number(r.kcal_low) * ratio) || 0), high: Math.round((meal.adjusted?.high ?? Number(r.kcal_high) * ratio) || 0) };
@@ -421,7 +428,7 @@
         <h1>Eaten today</h1>
         <button class="link" data-action="target">of ${fmt(state.target)} kcal</button>
         </div>
-        <div class="big-kcal">about ${fmt(sums.kcal)} kcal</div><div class="range">likely ${fmt(sums.low)}${sums.low === sums.high ? "" : ` to ${fmt(sums.high)}`} kcal</div>${bar}<p class="muted">${esc(sentence)}</p>
+        <div class="big-kcal">about ${fmt(sums.kcal)} kcal</div><div class="range">${likelyText(sums.low, sums.high)}</div>${bar}<p class="muted">${esc(sentence)}</p>
         </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">${gymChecksHtml(true)}</div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
         <h2>Start with a photo</h2>
         <p class="muted">No meal in front of you? Photograph any packaged snack.</p>
@@ -476,7 +483,7 @@
         <img class="thumb" src="${esc(meal.thumb)}">
         <div class="meal-body">
         <div class="meal-title">${esc(result.title)}</div>
-        <div class="big-kcal">about ${fmt(mealValues(meal).kcal)} kcal</div><div class="range">likely ${fmt(mealValues(meal).low)}${mealValues(meal).low === mealValues(meal).high ? "" : ` to ${fmt(mealValues(meal).high)}`} kcal</div>
+        <div class="big-kcal">about ${fmt(mealValues(meal).kcal)} kcal</div><div class="range">${likelyText(mealValues(meal).low, mealValues(meal).high)}</div>
         <div class="row">
         ${meal.adjusted ? `<span class="confidence">adjusted by you</span>` : `<button class="confidence" data-action="confidence" data-id="${esc(meal.id)}">${esc(result.confidence)} confidence</button>`}
         ${Math.abs((4 * result.protein + 4 * result.carbs + 9 * result.fat) - result.kcal) / Math.max(1, result.kcal) <= 0.15 ? `<span class="muted">Protein ${esc(Math.round(mealMacros(meal).protein))} g · Carbs ${esc(Math.round(mealMacros(meal).carbs))} g · Fat ${esc(Math.round(mealMacros(meal).fat))} g</span>` : `<span class="muted">Macros not shown: the model's numbers did not add up.</span>`}
@@ -871,7 +878,7 @@
     openSheet(
       "Meal details",
       `${meal.thumb ? `<img class="thumb" style="width:auto;height:auto;max-width:200px;max-height:200px;display:block;margin:0 auto" src="${esc(meal.thumb)}">` : ""}<h2 style="margin-top:12px">${esc(result.title)}</h2>
-        <p class="big-kcal">about <span id="detailKcal">${fmt(values.kcal)}</span> kcal</p><p class="range" id="detailRange">likely ${fmt(values.low)}${values.low === values.high ? "" : ` to ${fmt(values.high)}`} kcal</p>
+        <p class="big-kcal">about <span id="detailKcal">${fmt(values.kcal)}</span> kcal</p><p class="range" id="detailRange">${likelyText(values.low, values.high)}</p>
         <div class="actions">${[0.5, 1, 1.5, 2].map((value) => `<button class="chip ${meal.portion === value ? "active" : ""}" data-action="portion" data-id="${esc(id)}" data-value="${value}">${value === 0.5 ? "Half" : `${value}x`}</button>`).join("")}</div>
         <label>Rename</label>
         <input class="field" id="renameMeal" value="${esc(result.title)}">
@@ -1986,7 +1993,7 @@
       const ratio = total / Math.max(1, modelKcal(meal)), r = meal.result;
       meal.adjusted = { items: gs.map((g) => Math.round(g)), kcal: Math.round(total), low: Math.round(Number(r.kcal_low || 0) * ratio), high: Math.round(Number(r.kcal_high || 0) * ratio) };
       $("#detailKcal").textContent = fmt(meal.adjusted.kcal);
-      $("#detailRange").textContent = `likely ${fmt(meal.adjusted.low)}${meal.adjusted.low === meal.adjusted.high ? "" : ` to ${fmt(meal.adjusted.high)}`} kcal`;
+      $("#detailRange").textContent = `${likelyText(meal.adjusted.low, meal.adjusted.high)}`;
       renderToday($("#app"));
       return;
     }

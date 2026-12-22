@@ -19,6 +19,27 @@ MAX_FOLLOW = 120
 ASK_DAILY_CAP = 600
 _LOCAL_COUNT = {"day": "", "n": 0}
 
+WORKOUT_CATEGORIES = ("legs", "push", "pull", "core", "cardio", "full_body", "other")
+
+
+def _workout(value):
+    """A workout the model asks the app to log, checked hard; anything odd is dropped."""
+    if not isinstance(value, dict):
+        return None
+    name = value.get("exercise")
+    sets, reps = value.get("sets"), value.get("reps")
+    if not isinstance(name, str) or isinstance(sets, bool) or isinstance(reps, bool):
+        return None
+    name = " ".join(name.split())[:60]
+    if not name or not isinstance(sets, int) or not isinstance(reps, int):
+        return None
+    if not (1 <= sets <= 50 and 1 <= reps <= 2000):
+        return None
+    category = value.get("category")
+    return {"exercise": name, "sets": sets, "reps": reps,
+            "category": category if category in WORKOUT_CATEGORIES else "other"}
+
+
 SYSTEM = (
     "You are Ask Cut, the food and training helper inside a calorie and workout log app. "
     "The user message holds three parts: INSTRUCTIONS from the app, CONTEXT (their profile, today's "
@@ -31,17 +52,39 @@ SYSTEM = (
     "Do not diagnose, treat, or recommend very low calorie intake, fasting to compensate, purging or "
     "supplements as treatment. For medical conditions, medication, pregnancy or eating disorders, say a "
     "doctor or dietitian should advise. "
-    "Never say that you logged, saved, updated or rescheduled anything: you cannot change the app. "
+    "The app can add a workout to today's log for the user, and nothing else. When the user says they did "
+    "an exercise and wants it added or logged (for example 'I did 20 push-ups, add it to my workout'), "
+    "fill 'log_workout' with the exercise name, sets, reps and category. A count with no sets is 1 set "
+    "(20 push-ups is 1 set of 20 reps). The app then adds it and shows its own confirmation line, so in "
+    "'text' give one short friendly comment about the session and do not state whether it was added. "
+    "If the exercise or the count is unclear, set 'log_workout' to null and ask for the missing detail. "
+    "In every other case set 'log_workout' to null. "
+    "Never say that you logged, saved, updated or rescheduled anything: meals, targets and everything "
+    "else can only be changed by the user in the app. "
     "Do not invent facts about the user that are not in CONTEXT. No markdown, no lists longer than three items, "
     "and no long dashes: use commas or full stops. "
-    "Reply as JSON with 'text' (your answer) and 'follow' (one short follow-up question the user might "
-    "tap next, or an empty string)."
+    "Reply as JSON with 'text' (your answer), 'follow' (one short follow-up question the user might "
+    "tap next, or an empty string) and 'log_workout' (an object or null)."
 )
 
 SCHEMA = {
     "type": "object",
-    "properties": {"text": {"type": "string"}, "follow": {"type": "string"}},
-    "required": ["text", "follow"],
+    "properties": {
+        "text": {"type": "string"},
+        "follow": {"type": "string"},
+        "log_workout": {"anyOf": [{"type": "null"}, {
+            "type": "object",
+            "properties": {
+                "exercise": {"type": "string"},
+                "sets": {"type": "integer"},
+                "reps": {"type": "integer"},
+                "category": {"type": "string", "enum": list(WORKOUT_CATEGORIES)},
+            },
+            "required": ["exercise", "sets", "reps", "category"],
+            "additionalProperties": False,
+        }]},
+    },
+    "required": ["text", "follow", "log_workout"],
     "additionalProperties": False,
 }
 
@@ -113,6 +156,7 @@ def process_ask(data, headers, *, local=False, http_open=None, complete=None):
         parsed = json.loads(raw)
         text = str(parsed.get("text") or "").strip()
         follow = str(parsed.get("follow") or "").strip()
+        workout = _workout(parsed.get("log_workout"))
     except Exception:
         return _error("model_failed", "Ask could not get a reply. Please try again.", 502)
     if not text:
@@ -120,4 +164,6 @@ def process_ask(data, headers, *, local=False, http_open=None, complete=None):
     reply = {"text": text[:MAX_TEXT]}
     if follow and len(follow) <= MAX_FOLLOW:
         reply["follow"] = follow
+    if workout:
+        reply["log_workout"] = workout
     return 200, {"ok": True, "reply": reply, "seconds": round(time.monotonic() - started, 1)}, None

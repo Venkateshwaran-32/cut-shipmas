@@ -28,7 +28,22 @@
       if (!response.ok || !data || !data.ok || !data.reply) {
         throw new Error((data && data.message) || "Ask could not get a reply.");
       }
-      return data.reply;
+      const reply = { text: data.reply.text, follow: data.reply.follow };
+      // The model may ask the app to log a workout the user described. The app does the logging and
+      // writes the confirmation itself, so the chat never claims something that did not happen.
+      const workout = data.reply.log_workout;
+      if (workout) {
+        let added = false;
+        try {
+          added = Boolean(window.cutApp && window.cutApp.logWorkout && window.cutApp.logWorkout(workout));
+        } catch (_) {
+          added = false;
+        }
+        reply.text += added
+          ? ` Added to today's workouts: ${workout.exercise}, ${workout.sets} x ${workout.reps}. You can change it on the Gym tab.`
+          : " I could not add that from here. Add it on the Gym tab.";
+      }
+      return reply;
     },
   };
 })();

@@ -1304,6 +1304,16 @@
     persistWorkout(record);
     return record;
   }
+  // Lets Ask add a workout the user describes in chat. Returns true only when it was logged.
+  window.cutApp = {
+    logWorkout: (w) => {
+      if (!w || typeof w.exercise !== "string" || !w.exercise.trim()) return false;
+      const sets = Math.round(Number(w.sets)), reps = Math.round(Number(w.reps));
+      if (!(sets >= 1 && sets <= 50 && reps >= 1 && reps <= 2000)) return false;
+      logWorkout(w.exercise.trim().slice(0, 60), sets, reps, null, "manual", false, "", w.category);
+      return true;
+    },
+  };
   function editWorkout(id) {
     const item = state.workouts.find((row) => row.id === id);
     if (!item) {

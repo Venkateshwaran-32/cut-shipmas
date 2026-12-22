@@ -7,10 +7,21 @@
   window.cutDietitian = {
     ...existing,
     reply: async ({ question, context, instructions, signal }) => {
+      // Add today's budget and the 7-day history from the home page. Ask must never fail because of it.
+      let sent = context;
+      try {
+        const extra = window.CutHistory ? window.CutHistory.askContext() : undefined;
+        if (extra && Object.keys(extra).length && context && typeof context === "object") {
+          // context.body already carries age, height and weight, so merge instead of replacing it.
+          sent = Object.assign({}, context, { body: Object.assign({}, context.body, extra) });
+        }
+      } catch (_) {
+        sent = context;
+      }
       const response = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, context, instructions }),
+        body: JSON.stringify({ question, context: sent, instructions }),
         signal,
       });
       const data = await response.json().catch(() => null);

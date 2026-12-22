@@ -453,7 +453,7 @@
         <button class="link" data-action="target">of ${fmt(state.target)} kcal</button>
         </div>
         <div class="big-kcal">about ${fmt(sums.kcal)} kcal</div><div class="range">${likelyText(sums.low, sums.high)}</div>${bar}<p class="muted">${esc(sentence)}</p>
-        </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">${gymChecksHtml(true)}</div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
+        </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${window.CutHistory ? window.CutHistory.homeHtml("budget") : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">${gymChecksHtml(true)}</div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
         <h2>Start with a photo</h2>
         <p class="muted">No meal in front of you? Photograph any packaged snack.</p>
         <div class="empty-actions">
@@ -461,7 +461,7 @@
         <button class="btn soft" data-action="library">Choose a photo</button>
         </div>
         </section>` : ""}<div id="accountNudge">
-        </div>`;
+        </div>${window.CutHistory ? window.CutHistory.homeHtml("trends") : ""}`;
     const installRow = !standalone() && !localStorage.getItem("cutInstallRowDismissed") && (ios || installPrompt)
       ? `<div class="install-row"><span>Put CUT on your home screen</span><button class="install-action" data-action="install-app">Add</button><button class="install-dismiss" data-action="dismiss-install-row" aria-label="Dismiss">×</button></div>` : "";
     if (installRow) app.insertAdjacentHTML("beforeend", installRow);
@@ -1540,6 +1540,7 @@
       state.supabase = null;
       state.serverStatus = { watch: { google_client_id: "mock" } };
       if (window.CutWatch) window.CutWatch.init(watchContext());
+      if (window.CutHistory) window.CutHistory.init({ mock, dayKey, esc, fmt, rerender: render, getMeals: () => state.meals.map((meal) => { try { const kcal = mealValues(meal).kcal; return Number.isFinite(kcal) ? { ...meal, kcal } : meal; } catch { return meal; } }), getTarget: () => state.target });
       render();
       return;
     }
@@ -1549,6 +1550,7 @@
       state.free = status.free_left ?? null;
       state.serverStatus = status;
       if (window.CutWatch) window.CutWatch.init(watchContext());
+      if (window.CutHistory) window.CutHistory.init({ mock, dayKey, esc, fmt, rerender: render, getMeals: () => state.meals.map((meal) => { try { const kcal = mealValues(meal).kcal; return Number.isFinite(kcal) ? { ...meal, kcal } : meal; } catch { return meal; } }), getTarget: () => state.target });
       const pills = [];
       if (status.free_left != null) {
         pills.push(`<span class="pill">${esc(status.free_left)} free left</span>`);
@@ -1682,6 +1684,7 @@
       return;
     }
     if (action.startsWith("watch-") && window.CutWatch && window.CutWatch.handleAction(action, target)) return;
+    if (action.startsWith("history-") && window.CutHistory && window.CutHistory.handleAction(action, target)) return;
     if (action === "delete-phone") {
       if (!state.confirmPhone) { state.confirmPhone = true; render(); return; }
       localStorage.removeItem(storeKey);

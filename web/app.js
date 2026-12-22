@@ -1551,7 +1551,7 @@
       state.supabase = null;
       state.serverStatus = { watch: { google_client_id: "mock" } };
       if (window.CutWatch) window.CutWatch.init(watchContext());
-      if (window.CutHistory) window.CutHistory.init({ mock, dayKey, esc, fmt, rerender: render, getMeals: () => state.meals.map((meal) => { try { const kcal = mealValues(meal).kcal; return Number.isFinite(kcal) ? { ...meal, kcal } : meal; } catch { return meal; } }), getTarget: () => state.target });
+      if (window.CutHistory) window.CutHistory.init({ mock, dayKey, esc, fmt, rerender: render, getMeals: () => state.meals.map((meal) => { try { const kcal = mealValues(meal).kcal; const r = meal.result || {}; const adds = Math.abs((4 * r.protein + 4 * r.carbs + 9 * r.fat) - r.kcal) / Math.max(1, r.kcal) <= 0.15; const protein = adds ? mealMacros(meal).protein : NaN; return Number.isFinite(kcal) ? { ...meal, kcal, protein_g: Number.isFinite(protein) ? protein : null } : meal; } catch { return meal; } }), getTarget: () => state.target });
       render();
       return;
     }
@@ -1561,7 +1561,7 @@
       state.free = status.free_left ?? null;
       state.serverStatus = status;
       if (window.CutWatch) window.CutWatch.init(watchContext());
-      if (window.CutHistory) window.CutHistory.init({ mock, dayKey, esc, fmt, rerender: render, getMeals: () => state.meals.map((meal) => { try { const kcal = mealValues(meal).kcal; return Number.isFinite(kcal) ? { ...meal, kcal } : meal; } catch { return meal; } }), getTarget: () => state.target });
+      if (window.CutHistory) window.CutHistory.init({ mock, dayKey, esc, fmt, rerender: render, getMeals: () => state.meals.map((meal) => { try { const kcal = mealValues(meal).kcal; const r = meal.result || {}; const adds = Math.abs((4 * r.protein + 4 * r.carbs + 9 * r.fat) - r.kcal) / Math.max(1, r.kcal) <= 0.15; const protein = adds ? mealMacros(meal).protein : NaN; return Number.isFinite(kcal) ? { ...meal, kcal, protein_g: Number.isFinite(protein) ? protein : null } : meal; } catch { return meal; } }), getTarget: () => state.target });
       const pills = [];
       if (status.free_left != null) {
         pills.push(`<span class="pill">${esc(status.free_left)} free left</span>`);

@@ -81,9 +81,11 @@
     for (const meal of Array.isArray(meals) ? meals : []) {
       const kcal = mealKcal(meal);
       if (kcal === null || !meal || !DAY_RE.test(String(meal.day))) continue;
-      const slot = out[meal.day] || (out[meal.day] = { kcal: 0, count: 0 });
+      const slot = out[meal.day] || (out[meal.day] = { kcal: 0, count: 0, protein: 0 });
       slot.kcal += kcal;
       slot.count += 1;
+      const protein = num(meal.protein_g);
+      if (protein !== null && protein > 0) slot.protein += protein;
     }
     return out;
   }
@@ -181,12 +183,18 @@
   function budgetNumbers() {
     const day = today();
     const goal = target();
-    const active = activeOf(watchByDay()[day]);
+    const watchRow = watchByDay()[day];
+    const active = activeOf(watchRow);
+    const stepCount = watchRow ? num(watchRow.steps) : null;
+    const steps = stepCount !== null && stepCount >= 0 ? Math.round(stepCount) : null;
     const added = active === null ? 0 : Math.round(active / 2);
     const budget = goal + added;
     const todays = mealsByDay()[day];
     const eaten = Math.round(todays ? todays.kcal : 0);
-    return { day, target: goal, active, added, budget, eaten, left: budget - eaten, meals: todays ? todays.count : 0 };
+    const protein = Math.round(todays ? todays.protein || 0 : 0);
+    // Default protein aim: a quarter of the calorie target, at 4 kcal a gram.
+    const proteinGoal = Math.max(1, Math.round((goal * 0.25) / 4 / 5) * 5);
+    return { day, target: goal, active, added, budget, eaten, left: budget - eaten, meals: todays ? todays.count : 0, steps, protein, proteinGoal };
   }
   function weekNumbers() {
     const days = lastSeven();
@@ -218,16 +226,57 @@
   }
 
   // ---- card 1: today's budget ---------------------------------------------
+  const BURN_GOAL = 500; // kcal of active burn a day, a common default
+  const STEP_GOAL = 8000;
+  // One ring: three quarters of a circle, filled by `share` (0 to 1).
+  function ring(radius, share, cls) {
+    const round = 2 * Math.PI * radius;
+    const sweep = 0.75 * round;
+    const part = Math.max(0, Math.min(1, share)) * sweep;
+    const arc = (length, extra) =>
+      `<circle class="ch-ring ${cls} ${extra}" cx="100" cy="100" r="${radius}" stroke-dasharray="${length.toFixed(1)} ${round.toFixed(1)}" transform="rotate(135 100 100)"></circle>`;
+    return arc(sweep, "ch-ring-track") + (part > 0.5 ? arc(part, "ch-ring-fill") : "");
+  }
   function budgetCard() {
     const b = budgetNumbers();
     const line = (label, value, cls = "") => `<div class="ch-line ${cls}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`;
-    const left = b.left < 0 ? `Over by ${fmt(-b.left)} kcal` : `${fmt(b.left)} kcal`;
+    const over = b.left < 0;
+    const left = over ? `Over by ${fmt(-b.left)} kcal` : `${fmt(b.left)} kcal`;
     const note =
       b.active === null
         ? "Connect a watch on Profile to adjust this for what you burn."
         : "We add back half of your watch's active burn. Watch estimates are rough.";
-    return `<section class="card ch-card" data-history-card="budget">
-        <h2>Today's budget</h2>
+    const dash = "\u2013";
+    const key = (cls, label, value, goal, sub) =>
+      `<div class="ch-key"><span class="ch-kdot ${cls}"></span><div><div class="ch-key-label">${esc(label)}</div>
+        <div class="ch-key-value"><strong>${esc(value)}</strong> / ${esc(goal)}</div><div class="small ch-key-sub">${esc(sub)}</div></div></div>`;
+    const advice = over
+      ? `You are ${fmt(-b.left)} kcal over today's budget. Keep the next meal light.`
+      : b.meals === 0
+        ? `Nothing logged yet. Today's budget is ${fmt(b.budget)} kcal.`
+        : `Stay within ${fmt(b.budget)} kcal to finish the day on budget.`;
+    const proteinShare = Math.max(0, Math.min(1, b.protein / b.proteinGoal));
+    return `<section class="card ch-card ch-glance" data-history-card="budget">
+        <div class="ch-glance-head"><h2>Today's budget</h2><span class="ch-pill ${over ? "ch-pill-over" : ""}">${over ? "over budget" : "on track"}</span></div>
+        <div class="ch-glance-body">
+          <div class="ch-rings">
+            <svg viewBox="0 0 200 200" role="img" aria-label="Eaten ${esc(fmt(b.eaten))} of ${esc(fmt(b.budget))} kcal">
+              ${ring(86, b.budget > 0 ? b.eaten / b.budget : 0, over ? "ch-ring-over" : "ch-ring-eaten")}
+              ${ring(68, b.active === null ? 0 : b.active / BURN_GOAL, "ch-ring-burn")}
+              ${ring(50, b.steps === null ? 0 : b.steps / STEP_GOAL, "ch-ring-steps")}
+            </svg>
+            <div class="ch-rings-mid"><span class="ch-mid-label">${over ? "OVER" : "LEFT"}</span><strong>${esc(fmt(Math.abs(b.left)))}</strong><span class="ch-mid-unit">kcal</span></div>
+          </div>
+          <div class="ch-keys">
+            ${key("ch-kdot-eaten", "Eaten", fmt(b.eaten), fmt(b.budget), over ? `${fmt(-b.left)} kcal over` : `${fmt(b.left)} kcal left`)}
+            ${key("ch-kdot-burn", "Active burn", b.active === null ? dash : fmt(b.active), fmt(BURN_GOAL), b.active === null ? "no watch data yet" : "kcal, from your watch")}
+            ${key("ch-kdot-steps", "Steps", b.steps === null ? dash : fmt(b.steps), fmt(STEP_GOAL), b.steps === null ? "no watch data yet" : "from your watch")}
+          </div>
+        </div>
+        <p class="ch-advice">${esc(advice)}</p>
+        <div class="ch-protein"><div class="ch-protein-head"><span>Protein</span><span><strong>${esc(fmt(b.protein))}</strong> / ${esc(fmt(b.proteinGoal))} g</span></div>
+          <div class="ch-bar"><span style="width:${(proteinShare * 100).toFixed(1)}%"></span></div></div>
+        <details class="ch-how"><summary>How this is worked out</summary>
         <dl class="ch-lines">
         ${line("Target", `${fmt(b.target)} kcal`)}
         ${line("Active burn today", b.active === null ? "No watch data" : `${fmt(b.active)} kcal`)}
@@ -235,7 +284,8 @@
         ${line("Eaten", `${fmt(b.eaten)} kcal`)}
         ${line("Left", left, "ch-total")}
         </dl>
-        <p class="small ch-note">${esc(note)}</p>
+        <p class="small ch-note">${esc(note)} The protein aim is a quarter of your calorie target. Ring goals: ${fmt(BURN_GOAL)} kcal of active burn and ${fmt(STEP_GOAL)} steps.</p>
+        </details>
         </section>`;
   }
 

@@ -106,3 +106,39 @@
 .ch-dot-ends { margin-top: 4px; }
 .ch-foot { margin-top: 8px; flex-wrap: wrap; min-height: 44px; }
 .ch-remove { font-size: 14px; }
+
+/* Today's budget: rings */
+.ch-glance-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ch-glance-head h2 { margin: 0; }
+.ch-pill { background: #dcefdf; color: #17694b; font-weight: 800; font-size: 13px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+.ch-pill-over { background: #fbe3dc; color: #b5432a; }
+.ch-glance-body { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.ch-rings { position: relative; flex: 0 0 46%; max-width: 190px; min-width: 0; }
+.ch-rings svg { display: block; width: 100%; height: auto; }
+.ch-ring { fill: none; stroke-width: 13; stroke-linecap: round; }
+.ch-ring-track { opacity: 0.18; }
+.ch-ring-eaten { stroke: #17694b; }
+.ch-ring-over { stroke: #d2553a; }
+.ch-ring-burn { stroke: #c97a1a; }
+.ch-ring-steps { stroke: #8573d6; }
+.ch-rings-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; pointer-events: none; }
+.ch-mid-label { font-size: 10px; letter-spacing: 0.12em; font-weight: 800; color: var(--ink-2); }
+.ch-rings-mid strong { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; color: var(--ink); }
+.ch-mid-unit { font-size: 11px; color: var(--ink-2); }
+.ch-keys { flex: 1 1 0; min-width: 0; display: grid; gap: 10px; }
+.ch-key { display: grid; grid-template-columns: 11px minmax(0, 1fr); column-gap: 9px; align-items: start; min-width: 0; }
+.ch-kdot { display: block; width: 11px; height: 11px; border-radius: 4px; margin-top: 3px; }
+.ch-kdot-eaten { background: #17694b; }
+.ch-kdot-burn { background: #c97a1a; }
+.ch-kdot-steps { background: #8573d6; }
+.ch-key-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 800; color: var(--ink-2); }
+.ch-key-value { font-size: 15px; color: var(--ink-2); }
+.ch-key-value strong { font-size: 19px; font-weight: 900; color: var(--ink); letter-spacing: -0.02em; }
+.ch-key-sub { margin: 0; }
+.ch-advice { margin: 14px 0 0; font-size: 16px; line-height: 1.35; }
+.ch-protein { margin-top: 14px; }
+.ch-protein-head { display: flex; justify-content: space-between; font-size: 15px; }
+.ch-bar { height: 9px; border-radius: 999px; background: var(--line); margin-top: 7px; overflow: hidden; }
+.ch-bar span { display: block; height: 100%; border-radius: 999px; background: #17694b; }
+.ch-how { margin-top: 14px; }
+.ch-how summary { cursor: pointer; font-weight: 800; text-decoration: underline; color: #17694b; }

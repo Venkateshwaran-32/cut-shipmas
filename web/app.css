@@ -57,7 +57,8 @@ body {
   color: var(--ink);
   font: 400 16px/1.5 var(--f);
   -webkit-font-smoothing: antialiased;
-  padding-bottom: 92px;
+  padding-bottom: calc(100px + env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
   overflow-x: hidden;
 }
 button,
@@ -133,6 +134,7 @@ p {
 }
 main {
   max-width: 720px;
+  grid-template-columns: minmax(0, 1fr);
   margin: auto;
   padding: 5px 14px 30px;
   display: grid;
@@ -312,7 +314,7 @@ main {
   z-index: 7;
   left: 12px;
   right: 12px;
-  bottom: 83px;
+  bottom: calc(90px + env(safe-area-inset-bottom));
   max-width: 690px;
   margin: auto;
   background: var(--ink);
@@ -322,7 +324,7 @@ main {
   box-shadow: var(--shadow);
 }
 .toast button {
-  color: var(--lime);
+  color: var(--mint-soft);
   background: none;
   border: 0;
   font-weight: 700;
@@ -334,31 +336,37 @@ main {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 8px 7px calc(7px + env(safe-area-inset-bottom));
+  padding: 6px 7px 0;
+  padding-bottom: env(safe-area-inset-bottom);
   background: var(--paper);
   border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: 1fr 1fr 1.1fr 1fr 1fr;
-  align-items: end;
+  align-items: center;
 }
 .nav a {
   color: var(--ink-2);
   text-decoration: none;
   display: grid;
   justify-items: center;
-  gap: 0;
-  font-size: 11px;
+  align-content: center;
+  min-height: 62px;
+  font-size: 12px;
   font-weight: 700;
 }
-.nav a b {
-  font-size: 20px;
-  line-height: 1.2;
+.nav svg, .snap svg, .avatar svg { width: 24px; height: 24px; }
+.nav a svg {
+  width: 50px;
+  height: 30px;
+  padding: 4px;
+  border-radius: 20px;
 }
+.nav a.active svg { background: var(--mint-soft); }
 .nav a.active {
   color: var(--leaf);
 }
 .camera {
-  width: 58px;
+  width: 68px;
   height: 58px;
   border: 0;
   border-radius: 20px;
@@ -368,13 +376,10 @@ main {
   transform: translateY(-11px);
   display: grid;
   place-content: center;
+  justify-items: center;
   gap: 0;
   font-weight: 900;
   box-shadow: var(--shadow);
-}
-.camera span {
-  font-size: 18px;
-  line-height: 1;
 }
 .camera small {
   font-size: 11px;
@@ -610,3 +615,59 @@ code {
 .big-kcal { font-size: 30px; font-weight: 900; line-height: 1.1; margin: 4px 0 2px; }
 .big-kcal + .range, p.range, .meal .range { font-size: 14px; font-weight: 600; opacity: 0.7; line-height: 1.3; margin: 0 0 8px; }
 .meal .big-kcal { font-size: 22px; }
+
+.snap { gap: 10px; min-height: 72px; font-size: 21px; font-weight: 900; }
+.workout-summary { font-size: 16px; line-height: 1.4; }
+[data-workout] { scroll-margin-bottom: calc(180px + env(safe-area-inset-bottom)); }
+body[data-route="gym"], body[data-route="today"] { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+#photoStatus:empty { display: none; }
+[data-check] + [data-check] { margin-top: 12px; }
+[data-check] a { display: inline-flex; align-items: center; }
+.link, .toast button, summary, .chip { min-height: 44px; }
+.toast button { min-width: 44px; }
+summary { padding-block: 10px; }
+.identity { display: flex; align-items: center; gap: 14px; }
+.identity h1 { font-size: 24px; }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--mint-soft);
+  color: var(--leaf);
+  font-size: 26px;
+  font-weight: 900;
+}
+#account { margin-top: 14px; }
+#account .btn { flex: 1 1 auto; padding-inline: 12px; }
+.stats {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  text-align: center;
+  padding-block: 10px;
+  font-size: 13px;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.stats div { display: grid; grid-template-rows: 2.5em auto; padding-inline: 5px; }
+.stats div + div { border-left: 1px solid var(--line); }
+.stats strong { color: var(--ink); font-size: 21px; font-weight: 900; align-self: center; }
+.stats div:first-child strong { font-size: 16px; }
+body.welcoming { padding: 0; }
+.welcoming .nav, .welcoming .top { display: none; }
+.welcoming main {
+  min-height: 100vh;
+  min-height: 100svh;
+  align-content: center;
+  max-width: 480px;
+  padding: calc(30px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+}
+.welcome { display: grid; gap: 10px; }
+.welcome .brand { font-size: clamp(72px, 22vw, 104px); line-height: 1; margin-bottom: 12px; }
+.welcome .brand span { width: .23em; height: .23em; }
+.welcome h1 { font-size: clamp(28px, 8vw, 36px); }
+.welcome ul { padding-left: 20px; margin: 16px 0 24px; }
+.welcome li { padding: 6px 0 6px 4px; }
+.welcome li::marker { color: var(--leaf); }
+.welcome .btn { min-height: 56px; font-size: 18px; }

@@ -32,7 +32,7 @@
     client: null,
     user: null,
     free: null,
-    pending: {},
+    gymChecks: new Map(),
     photos: {},
     sheet: null,
     toast: null,
@@ -244,7 +244,7 @@
       if (choice === "not_equipment") {
         return Promise.resolve({
           ok: true,
-          gym: { not_equipment: true, equipment: null, matches: [] },
+          gym: { category: null, not_equipment: true, equipment: null, matches: [] },
           model: "mock",
           seconds: 1,
           free_left: 5,
@@ -255,9 +255,10 @@
           ok: true,
           gym: {
             not_equipment: false,
+            category: "pull",
             equipment: { name: "Cable machine", confidence: "medium" },
             matches: [
-              { exercise: "Lat pulldown", in_plan: true, confidence: "high" },
+              { exercise: "Lat pulldown", in_plan: true, confidence: "medium" },
               { exercise: "Seated row", in_plan: false, confidence: "medium" },
             ],
           },
@@ -270,6 +271,7 @@
         ok: true,
         gym: {
           not_equipment: false,
+          category: "legs",
           equipment: { name: "Leg press machine", confidence: "high" },
           matches: [{ exercise: "Leg press", in_plan: true, confidence: "high" }],
         },
@@ -347,7 +349,12 @@
         <button class="chip" data-action="mock-gym" data-value="which">Which one</button>
         <button class="chip" data-action="mock-gym" data-value="not_equipment">Not equipment</button>
         </div>`;
-      app.before(strip);
+      app.after(strip);
+    }
+    if (mock) {
+      const strip = $("#practiceStrip");
+      if (state.route === "gym") app.after(strip);
+      else app.before(strip);
     }
     if (state.route === "today") {
       renderToday(app);
@@ -400,8 +407,7 @@
         <button class="link" data-action="target">of ${fmt(state.target)} kcal</button>
         </div>
         <div class="big-kcal">about ${fmt(sums.kcal)} kcal</div><div class="range">likely ${fmt(sums.low)}${sums.low === sums.high ? "" : ` to ${fmt(sums.high)}`} kcal</div>${bar}<p class="muted">${esc(sentence)}</p>
-        </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">
-        </div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
+        </section>${state.authBanner ? `<div class="banner">${esc(state.authBanner)}</div>` : ""}${state.expired ? `<section class="card"><h2>Your sign-in expired.</h2><button class="btn lime" data-action="google">Sign in with Google</button></section>` : ""}${window.CutWatch ? window.CutWatch.todayHtml() : ""}${state.limitBanner ? `<div class="banner">${esc(state.limitBanner)}</div>` : ""}<div id="photoStatus">${gymChecksHtml(true)}</div>${todayMeals().slice().reverse().map(mealCard).join("")}${todayMeals().length === 0 ? `<section class="card">
         <h2>Start with a photo</h2>
         <p class="muted">No meal in front of you? Photograph any packaged snack.</p>
         <div class="empty-actions">
@@ -473,22 +479,18 @@
         </div>`;
   }
   function renderGym(app) {
-    const dayIndex = (new Date().getDay() + 6) % 7;
-    const short = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"][dayIndex];
-    const selectedDay = state.gymDay || dayKey();
+    const snap = `<button class="btn lime snap" data-action="camera">${$("#cameraButton svg").outerHTML}Snap your workout</button>
+      ${gymChecksHtml(false)}`;
+    const library = '<button class="link" data-action="library">Choose a workout photo</button>';
+    const selectedDay = (state.plan && state.gymDay) || dayKey();
     const selectedDate = new Date(`${selectedDay}T12:00:00`);
     const selectedShort = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][selectedDate.getDay()];
-    const selectedPlan = state.plan?.days?.[selectedShort];
-    const todayPlan = selectedPlan;
+    const todayPlan = state.plan?.days?.[selectedShort];
     const logged = state.workouts.filter((item) => item.day === selectedDay);
     if (!state.plan) {
-      app.innerHTML = `<section class="card">
-        <h1>Gym</h1>
-        <p>Pick your week once. Then a photo of the machine logs your sets.</p>
-        <button class="btn lime" data-action="camera">Photograph equipment</button>
-        </section>
-        <section class="card">
-        <h2>Choose a week</h2>
+      app.innerHTML = `${snap}
+        <details class="card">
+        <summary>Follow a weekly plan (optional)</summary>
         <div class="grid" style="margin-top:12px">
         <button class="btn soft" data-action="plan-ppl">Push, Pull, Legs <span class="small"> · 6 days</span>
         </button>
@@ -497,7 +499,7 @@
         <button class="btn soft" data-action="plan-full">Full body x3 <span class="small"> · Mon, Wed, Fri</span>
         </button>
         </div>
-        </section>${state.gymResultHtml || ""}${loggedList(logged)}`;
+        </details>${loggedList(logged)}${library}`;
       return;
     }
     const exercises = todayPlan?.exercises || [];
@@ -505,7 +507,7 @@
     const viewingToday = selectedDay === dayKey();
     const dayLabel = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][selectedDate.getDay()];
     const weekStrip = `<div class="weekstrip">${[0, 1, 2, 3, 4, 5, 6].map((offset) => { const d = new Date(); const monday = (d.getDay() + 6) % 7; d.setDate(d.getDate() - monday + offset); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; const dn = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"][offset]; const planDay = state.plan?.days?.[dn]; const tick = state.workouts.some((w) => w.day === key); return `<button class="chip ${key === selectedDay ? "active" : ""}" data-action="gym-day" data-day="${key}">${key === dayKey() ? "TODAY" : dn.toUpperCase()}<br>${esc(planDay?.title || "Rest")}${tick ? " ✓" : ""}</button>`; }).join("")}</div>`;
-    app.innerHTML = `${weekStrip}<section class="card">
+    app.innerHTML = `${snap}${weekStrip}<section class="card">
         <div class="between">
         <div>
         <span class="tag">${viewingToday ? "Today" : esc(dayLabel)}: ${esc(todayPlan?.title || "Rest")}</span>
@@ -529,17 +531,28 @@
             .join("")
         : viewingToday ? "<p class=muted>Rest day. A photo still works if you train anyway.</p>" : "<p class=muted>Rest day.</p>"
     }</section>${viewingToday
-      ? `${state.gymResultHtml || ""}${loggedList(logged)}<button class="btn lime" data-action="camera">Photograph equipment</button>`
-      : `${loggedList(logged).replace("<h2>Logged today</h2>", `<h2>Logged on ${esc(dayLabel)}</h2>`)}<button class="btn soft" data-action="gym-day" data-day="${esc(dayKey())}">Back to today</button>`}`;
+      ? loggedList(logged)
+      : `${loggedList(logged, dayLabel)}<button class="btn soft" data-action="gym-day" data-day="${esc(dayKey())}">Back to today</button>`}${library}`;
   }
-  function loggedList(items) {
+  const categories = new Map(Object.entries({
+    legs: "Legs", push: "Push", pull: "Pull", core: "Core", cardio: "Cardio", full_body: "Full body",
+  }));
+  function loggedList(items, label = "Today") {
     if (!items.length) {
       return "";
     }
+    const counts = new Map();
+    for (const item of items) {
+      const category = categories.get(item.category);
+      if (category) counts.set(category, (counts.get(category) || 0) + 1);
+    }
+    const summary = [`${label}: ${items.length} exercise${items.length === 1 ? "" : "s"}`,
+      ...Array.from(counts, ([category, n]) => `${category} ${n}`)].join(" · ");
     return `<section class="card">
-        <h2>Logged today</h2>${items.map((item) => `<div class="checkrow">
+        <h2 class="workout-summary">${esc(summary)}</h2>${items.map((item) => `<div class="checkrow" data-workout="${esc(item.id)}">
         <span style="flex:1">
         <b>${esc(item.exercise)}</b>
+        ${categories.has(item.category) ? `<span class="pill on">${esc(categories.get(item.category))}</span>` : ""}
         <span class="muted"> · ${esc(item.sets)} x ${esc(item.reps)}${item.kg == null ? "" : ` · ${esc(item.kg)} kg`}</span>
         </span>
         <button class="link" data-action="edit-workout" data-id="${esc(item.id)}">Change</button>
@@ -712,7 +725,7 @@
         <section class="card">
         <h2>Run it on your own laptop</h2>
         <p>Start the server with Python and open the local page.</p>
-        <a href="https://github.com/Venkateshwaran-32/cut-qwen#readme" target="_blank" rel="noopener">Read the setup guide</a>
+        <a href="https://github.com/Venkateshwaran-32/cut-shipmas#readme" target="_blank" rel="noopener">Read the setup guide</a>
         </section>
         <section class="card">
         <p class="note">Your photo is sent to the model provider to be analysed. The app keeps only a small thumbnail with your log entry.</p>
@@ -827,7 +840,7 @@
     openSheet(
       "Daily calorie target",
       `<label for="targetRange">Target: <span id="targetValue">${fmt(state.target)}</span> kcal</label>
-        <input id="targetRange" type="range" min="1200" max="4000" step="50" value="${state.target}">
+        <input id="targetRange" type="range" min="1200" max="4000" step="50" value="${esc(state.target)}">
         <button class="btn lime" data-action="save-target">Save target</button>`,
     );
   }
@@ -886,9 +899,6 @@
       if (kind === "gym") {
         location.hash = "#gym";
         state.route = "gym";
-        state.pending[id] = { id, thumb, kind: "gym" };
-        state.gymPhoto = photo;
-        render();
         await sendGym(id, photo, thumb);
         return;
       }
@@ -926,6 +936,11 @@
           not_food: true,
           _transient: true,
         });
+        if (!record.checkedGym) {
+          record.checkedGym = true;
+          state.meals = state.meals.filter(item => item !== record);
+          await sendGym(id, photo, thumb, record);
+        }
       } else {
         Object.assign(record, {
           pending: false,
@@ -1106,9 +1121,36 @@
       },
     },
   };
-  async function sendGym(id, photo, thumb) {
+  function gymChecksHtml(onToday) {
+    return Array.from(state.gymChecks.values()).filter(check => Boolean(check.meal) === onToday)
+      .map(check => {
+        let html;
+        if (check.workoutId) {
+          const row = todayWorkouts().find(item => item.id === check.workoutId);
+          if (!row) return "";
+          html = `<section class="card" data-workout="${esc(row.id)}">
+            <b>Logged a workout: ${esc(row.exercise)} ${esc(row.sets)} x ${esc(row.reps)}</b>
+            <div><a class="link" href="#gym" data-action="view-gym">View in Gym</a></div></section>`;
+        } else if (check.error) {
+          html = `<section class="card">${showErrorHtml(check.error, "retry-gym")}</section>`;
+        } else if (check.missed) {
+          html = `<section class="card"><b>That does not look like a workout.</b>
+            <div class="actions"><button class="chip" data-action="retake">Retake</button></div></section>`;
+        } else if (check.result) {
+          html = gymChoiceHtml(check.result, check.other);
+        } else {
+          html = `<section class="card"><span class="spin"></span> ${onToday ? "Not food. Checking if it is a workout..." : "Checking workout..."}</section>`;
+        }
+        return `<div data-check="${esc(check.id)}">${html}</div>`;
+      }).reverse().join("");
+  }
+  async function sendGym(id, photo, thumb, meal = null) {
     state.gymDay = null;
-    state.gymResultHtml = "<section class=card><span class=spin></span> Checking equipment...</section>";
+    for (const [key, prior] of state.gymChecks) {
+      if (prior.missed || (meal && prior.workoutId)) state.gymChecks.delete(key);
+    }
+    const check = { id, thumb, meal };
+    state.gymChecks.set(id, check);
     render();
     try {
       const data = await api(
@@ -1126,38 +1168,44 @@
       );
       state.free = data?.free_left ?? state.free;
       const result = data?.gym || { not_equipment: true, equipment: null, matches: [] };
-      const ownPlan = state.plan?.days?.[dayName()]?.exercises || [];
-      result.matches = (result?.matches || []).map((item) => {
-        const planMatch = ownPlan.find((planned) => String(planned?.name || "").trim().toLowerCase() === String(item?.exercise || "").trim().toLowerCase());
-        return { ...item, exercise: planMatch?.name || item?.exercise || "Exercise", sets: planMatch?.sets ?? item?.sets, reps: planMatch?.reps ?? item?.reps, in_plan: Boolean(planMatch) };
-      });
-      if (result?.not_equipment || !result?.equipment || (!result?.equipment?.name && /^(none|unknown|not sure|n\/a)?$/i.test(String(result?.equipment?.name || "")) && result?.equipment?.confidence === "low")) {
-        state.gymResultHtml =
-          `<section class="card">
-        <b>That does not look like gym equipment.</b>
-        <div class="actions">
-        <button class="chip" data-action="retake">Retake</button>
-        </div>
-        </section>`;
-        render();
-        return;
+      if (state.gymChecks.get(id) !== check) return;
+      const first = result.matches?.[0];
+      if (result.not_equipment || !first?.exercise) {
+        check.missed = true;
+      } else {
+        check.result = result;
+        if (first.confidence === "high") {
+          logPhoto(check, first.exercise);
+          return;
+        }
       }
-      state.pendingGym = { id, thumb, result };
-      state.pendingGym = { id, thumb, result };
-      state.gymResultHtml = gymChoiceHtml(result);
-      render();
     } catch (error) {
-      state.gymResultHtml = `<section class="card">${showErrorHtml(error, "retry-gym")}</section>`;
-      state.pendingGym = { id, thumb, result: null };
-      render();
+      check.error = error;
     }
+    if (meal && (check.error || check.missed) && state.gymChecks.get(id) === check) {
+      state.gymChecks.delete(id);
+      state.meals.push(meal);
+    }
+    render();
+  }
+  function logPhoto(check, name) {
+    const planned = findPlanned(name);
+    const last = previousWorkout(name);
+    state.gymDay = null;
+    const record = logWorkout(name, planned?.sets ?? last?.sets ?? 3, planned?.reps ?? last?.reps ?? 10,
+      lastWeight(name), "photo_chip", Boolean(planned), check.result.equipment?.name || "", check.result.category);
+    if (check.meal) check.workoutId = record.id;
+    else state.gymChecks.delete(check.id);
+    showToast({ text: `Logged: ${name} ${record.sets} x ${record.reps}`, id: record.id });
+    render();
+    document.querySelector(`[data-workout="${record.id}"]`)?.scrollIntoView({ block: "center" });
   }
   function dayName() {
     return ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
   }
-  function gymChoiceHtml(result) {
+  function gymChoiceHtml(result, other) {
     return `<section class="card">
-        <span class="tag">${esc(result.equipment?.name || "Equipment")}</span> <span class="confidence">${esc(result.equipment?.confidence || "low")} confidence</span>
+        <span class="tag">${esc(result.equipment?.name || "Workout")}</span> <span class="confidence">${esc(result.equipment?.confidence || result.matches[0].confidence || "low")} confidence</span>
         <h2 style="margin-top:10px">Which one?</h2>
         <div class="actions">${(
       result.matches || []
@@ -1171,8 +1219,8 @@
         "",
       )}<button class="chip" data-action="gym-other">Something else</button>
         <button class="link" data-action="dismiss-gym">Dismiss</button>
-        </div>${state.otherInput ? `<div class="row" style="margin-top:10px">
-        <input id="otherExercise" class="field" placeholder="Exercise name">
+        </div>${other ? `<div class="row" style="margin-top:10px">
+        <input name="otherExercise" class="field" placeholder="Exercise name">
         <button class="btn lime" data-action="gym-custom-log">Log</button>
         </div>` : ""}</section>`;
   }
@@ -1180,13 +1228,17 @@
     const normalized = String(name || "").trim().toLowerCase();
     return state.plan?.days?.[dayName()]?.exercises?.find((item) => String(item?.name || "").trim().toLowerCase() === normalized);
   }
-  function lastWeight(name) {
-    return (
-      state.workouts.filter((item) => String(item?.exercise || "").trim().toLowerCase() === String(name || "").trim().toLowerCase() && item?.kg != null).at(-1)
-        ?.kg ?? null
-    );
+  function previousWorkout(name, weighted = false) {
+    const key = String(name).trim().toLowerCase();
+    return state.workouts.reduce((last, row) => {
+      if ((weighted && row.kg == null) || String(row.exercise).trim().toLowerCase() !== key) return last;
+      return !last || Date.parse(row.done_at || row.day) >= Date.parse(last.done_at || last.day) ? row : last;
+    }, null);
   }
-  function logWorkout(name, sets, reps, kg, source, asPlanned, equipment = "") {
+  function lastWeight(name) {
+    return previousWorkout(name, true)?.kg ?? null;
+  }
+  function logWorkout(name, sets, reps, kg, source, asPlanned, equipment = "", category) {
     const record = {
       id: uid(),
       user_id: state.user?.id || null,
@@ -1199,12 +1251,10 @@
       kg: kg === "" || kg == null ? null : Number(kg),
       source,
       as_planned: asPlanned,
+      ...(categories.has(category) || category === "other" ? { category } : {}),
     };
     state.workouts.push(record);
     persistWorkout(record);
-    saveLocal();
-    state.gymResultHtml = "";
-    state.otherInput = false;
     return record;
   }
   function editWorkout(id) {
@@ -1310,12 +1360,23 @@
     };
     await state.client.from("cut_meals").upsert(row);
   }
+  async function uploadWorkout(item, userId) {
+    const row = { ...item, user_id: userId };
+    const result = await state.client.from("cut_workouts").upsert(row);
+    // Older account databases may not have the optional category column yet.
+    if (row.category && ["PGRST204", "42703"].includes(result.error?.code) &&
+        /category/i.test(result.error.message)) {
+      delete row.category;
+      return state.client.from("cut_workouts").upsert(row);
+    }
+    return result;
+  }
   async function persistWorkout(item) {
     if (!state.client || !state.user) {
       saveLocal();
       return;
     }
-    await state.client.from("cut_workouts").upsert({ ...item, user_id: state.user.id });
+    await uploadWorkout(item, state.user.id);
   }
   async function persistSettings() {
     state.settings = {
@@ -1363,7 +1424,7 @@
       if (upload.error) allUploaded = false;
     }
     for (const item of guest.workouts || []) {
-      const upload = await state.client.from("cut_workouts").upsert({ ...item, user_id: userId });
+      const upload = await uploadWorkout(item, userId);
       if (upload.error) allUploaded = false;
     }
     if (guest.settings) {
@@ -1393,6 +1454,7 @@
   function clearPhoneData() {
     [storeKey, "cutNudgeDismissed", "cutOpenAIKey"].forEach((key) => localStorage.removeItem(key));
     state.toast = null;
+    state.gymChecks.clear();
     state.meals = [];
     state.workouts = [];
     state.settings = null;
@@ -1482,8 +1544,10 @@
     if (state.user) {
       await migrateGuestData();
       await syncCloud();
-      if (callbackCode) goToday();
-      if (callbackCode) showToast({ text: `Signed in as ${state.user.email || "your account"}` });
+      if (callbackCode) {
+        goToday();
+        showToast({ text: `Signed in as ${state.user.email || "your account"}` });
+      }
     }
     let knownUserId = state.user?.id || null;
     let toastedUserId = null;
@@ -1542,7 +1606,16 @@
       closeSheet();
       return;
     }
-    if (action === "camera") {
+    if (action === "view-gym") {
+      state.gymDay = null;
+      state.viewWorkout = target.closest("[data-workout]").dataset.workout;
+      return;
+    }
+    if (action === "camera" || action === "retake") {
+      if (state.route === "gym") {
+        $("#cameraInput").click();
+        return;
+      }
       openCameraSheet();
       return;
     }
@@ -1565,6 +1638,8 @@
       localStorage.removeItem("cutOpenAIKey");
       sessionKey = "";
       state.meals = [];
+      state.gymChecks.clear();
+      state.toast = null;
       state.workouts = [];
       state.settings = null;
       state.plan = null;
@@ -1666,7 +1741,6 @@
       await sendMeal(meal.id, state.photos[meal.id], meal.thumb, [
         { question: meal.result.question.text, answer: target.dataset.answer },
       ]);
-      await persistMeal(meal);
       return;
     }
     if (action === "skip-question") {
@@ -1676,10 +1750,6 @@
       await persistMeal(meal);
       saveLocal();
       render();
-      return;
-    }
-    if (action === "retake") {
-      openCameraSheet();
       return;
     }
     if (action === "gym-same") {
@@ -1725,61 +1795,21 @@
       render();
       return;
     }
-    if (action === "dismiss-gym") {
-      state.gymResultHtml = "";
-      state.pendingGym = null;
+    const container = target.closest("[data-check]");
+    const check = state.gymChecks.get(container?.dataset.check);
+    if (check && action === "dismiss-gym") {
+      state.gymChecks.delete(check.id);
       render();
       return;
     }
-    if (action === "gym-log") {
-      const plannedMatch = findPlanned(target.dataset.exercise);
-      const name = plannedMatch?.name || target.dataset.exercise;
-      const planned = findPlanned(name);
-      const last = lastWeight(name);
-      const record = logWorkout(
-        name,
-        planned?.sets || 3,
-        planned?.reps || 10,
-        last,
-        "photo_chip",
-        Boolean(plannedMatch),
-        state.pendingGym?.result?.equipment?.name || "",
-      );
-      await persistWorkout(record);
-      showToast({
-        text: `Logged: ${name} ${record.sets} x ${record.reps}.`,
-        id: record.id,
-      });
+    if (check && action === "gym-other") {
+      check.other = true;
       render();
       return;
     }
-    if (action === "gym-other") {
-      if (!state.pendingGym?.result) return;
-      state.otherInput = true;
-      state.gymResultHtml = gymChoiceHtml(state.pendingGym.result);
-      render();
-      return;
-    }
-    if (action === "gym-custom-log") {
-      const name = $("#otherExercise").value.trim();
-      if (!name) {
-        return;
-      }
-      const record = logWorkout(
-        name,
-        3,
-        10,
-        lastWeight(name),
-        "photo_chip",
-        false,
-        state.pendingGym?.result?.equipment?.name || "",
-      );
-      await persistWorkout(record);
-      showToast({
-        text: `Logged: ${name} ${record.sets} x ${record.reps}.`,
-        id: record.id,
-      });
-      render();
+    if (check && (action === "gym-log" || action === "gym-custom-log")) {
+      const name = action === "gym-log" ? target.dataset.exercise : container.querySelector('[name="otherExercise"]').value.trim();
+      if (name) logPhoto(check, name);
       return;
     }
     if (action === "edit-workout") {
@@ -1829,6 +1859,8 @@
       state.user = null;
       state.confirmDelete = false;
       state.meals = [];
+      state.gymChecks.clear();
+      state.toast = null;
       state.workouts = [];
       state.plan = null;
       saveLocal();
@@ -1882,7 +1914,7 @@
       return;
     }
     if (action === "retry-gym") {
-      await sendGym(state.pendingGym.id, state.gymPhoto, state.pendingGym.thumb);
+      if (check) await sendGym(check.id, state.photos[check.id], check.thumb);
       return;
     }
     if (action === "retry-proof") { loadProof(); return; }
@@ -2007,7 +2039,7 @@
       if (!exercise) return;
       const existing = todayWorkouts().find((item) => String(item?.exercise || "").trim().toLowerCase() === String(exercise?.name || "").trim().toLowerCase());
       if (event.target.checked && !existing) {
-        const item = logWorkout(
+        logWorkout(
           exercise.name,
           exercise.sets,
           exercise.reps,
@@ -2016,7 +2048,6 @@
           true,
           "",
         );
-        persistWorkout(item);
       } else if (!event.target.checked && existing) {
         state.workouts = state.workouts.filter((item) => item.id !== existing.id);
         if (state.client && state.user) state.client.from("cut_workouts").delete().eq("id", existing.id).then(() => {}, () => {});
@@ -2031,6 +2062,10 @@
     state.route = currentRoute();
     window.scrollTo(0, 0);
     render();
+    if (state.route === "gym" && state.viewWorkout) {
+      document.querySelector(`[data-workout="${CSS.escape(state.viewWorkout)}"]`)?.scrollIntoView({ block: "center" });
+    }
+    state.viewWorkout = null;
   });
   async function raceModels() {
     if (!state.arenaPhoto) {

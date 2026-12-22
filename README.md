@@ -1,143 +1,148 @@
-# cut-qwen
+# CUT calorie arena
 
-**Photo of food in. Calorie range, confidence and cost out. Several Qwen models race in parallel Daytona sandboxes, so you can see which one stays honest for the least money.**
+Put a food photo in and get a calorie range plus a confidence level out. Configured vision
+models race on the same photo so people can inspect how their estimates compare.
 
-> **Status (19 Dec 2026):** code complete and 236 offline tests pass. **Not yet run against the live Qwen API**: no QwenCloud key was available while this was built (account verification pending). Every accuracy and cost figure below is an estimate from list prices until a logged live run replaces it.
+## Three ways to use it
 
-Built at **Daytona HackSprint, 19 Dec 2026**.
+1. **Hosted free tries:** use the hosted page's daily free tries, protected by a courtesy per-device
+   limit and a real shared daily limit of 200 calls.
+2. **Your API key:** enter your OpenAI key on the page, or set `OPENAI_API_KEY` before running `python server.py` at http://localhost:8787.
+3. **Your laptop:** start LM Studio's local server with a vision model, then run
+   `LOCAL_BASE_URL=http://localhost:1234/v1 LOCAL_MODEL=google/gemma-4-e4b python server.py`.
+   Local calls need no paid key and are priced at zero.
 
-## Why
+## Deploy the hosted version
 
-Calorie apps charge you every month or every year. The AI part of them, "look at this photo, estimate the calories", is one API call. This repo is that call, open source, so you can run it yourself and pay per meal instead of per year.
+Deploy this repository as a Vercel project. The hosted page calls the OpenAI contestant
+directly. Set the following environment variables in Vercel:
 
-It also gives you something most apps do not: a **range** and a **confidence level**, not one exact-looking number for a plate nobody weighed.
-
-## What it does
-
-```
-photo ──► calorie_range core (prompt, JSON schema, clamps)
-              │
-              ├─► Daytona sandbox 1 ──► qwen4-max      ─┐
-              ├─► Daytona sandbox 2 ──► qwen3.7-plus   ─┼─► table: estimate, range,
-              └─► Daytona sandbox 3 ──► qwen3.8-flash  ─┘   label inside range?, confidence, cost, time
-```
-
-Each model gets its own sandbox, the same photo and the same prompt. The sandboxes run at the same time and are deleted afterwards. Photograph a packaged snack and pass the label's calories with `--truth`: the table shows which models put the true value inside their range.
-
-## Front end
-
-```bash
-python server.py        # http://localhost:8787
-```
-
-**Hosted:** https://cut-qwen.vercel.app. **Show example run** works any time. During the event a live demo is capped at 10 runs; because no Qwen key was available, those live runs use the estimation engine from my existing CUT app, not Qwen, and the page labels them that way.
-
-A one-page app in CUT's design: take or drop a food photo, optionally type the calories from the pack label, and tap **Race the models**. One card per Qwen model fills in with its estimate, its range drawn as a bar, the label value marked on that bar, a "label inside range" badge, the cost of the call and the time taken. Header pills show whether the Qwen and Daytona keys are present. With no Qwen key the server calls nothing and says so; **Show example run** loads [`examples/sample_run.json`](examples/sample_run.json) to show the output format.
-
-## How a run flows
-
-```
-browser (web/index.html)
-   │  POST /api/arena {photo, label kcal, models}
-   ▼
-server.py ──► arena.py --json
-                 │  one thread per model, all at once
-                 ├─► Daytona sandbox: upload calorie_range + photo, pip install openai,
-                 │     run analyse() with QwenBackend(model) ──► QwenCloud (or a Nosana vLLM endpoint)
-                 ├─► ... same for each model ...
-                 ▼
-              results: estimate, low, high, confidence, cost, seconds  ──► browser cards
-                 └─► optional: integrations/alook.py posts the table to an Alook room
-```
-
-## Configuration
-
-Qwen is the default backend. Every setting lives in `config/`, and the code reads it from there:
-
-| File | What it configures | Read by |
+| Variable | Purpose | Default |
 |---|---|---|
-| [`config/qwen.json`](config/qwen.json) | QwenCloud endpoint (`ap-southeast-1`), key variable `DASHSCOPE_API_KEY`, default model, the three arena models, JSON mode, thinking off, price table | `src/calorie_range/qwen_backend.py`, `arena.py`, `load_backend("qwen")` |
-| [`config/daytona.json`](config/daytona.json) | Daytona key variable, SDK, one sandbox per model, delete after run, timeouts | `arena.py` |
-| [`config/nosana.json`](config/nosana.json) + [`config/nosana-qwen-job.json`](config/nosana-qwen-job.json) | Open-weight Qwen on Nosana GPUs via vLLM, then `QWEN_BASE_URL` | `integrations/nosana.py` (skeleton) |
-| [`config/alook.json`](config/alook.json) | Alook room webhook `ALOOK_WEBHOOK_URL` | `integrations/alook.py` (skeleton) |
-| [`.env.example`](.env.example) | `DASHSCOPE_API_KEY`, `QWEN_BASE_URL`, `DAYTONA_API_KEY` | everything above |
+| `OPENAI_API_KEY` | Host key used for free tries | Optional; required to run server-key photo calls |
+| `CAP_SECRET` | HMAC secret for cookies, watch references and shared counter proof | Required for free calls and Junction quota |
+| `FREE_TRIES` | Set to `off` to disable free tries immediately | `on` |
+| `SUPABASE_URL` | Project URL for shared counters and optional sign-in | Required for hosted free calls |
+| `SUPABASE_ANON_KEY` | Public Supabase key used to call proof-protected RPCs | Required for hosted free calls |
+| `SIGN_IN` | Set to `on` to expose Supabase Google sign-in | Optional; `off` |
+| `FREE_TRIES_PER_DEVICE` | Courtesy free-try limit per device each day | Optional; `5` |
+| `FREE_WITHOUT_COUNTER` | Emergency only. `on` lets free photos run when no shared counter store is reachable, limited by the device cookie and a per-instance count. On a serverless host that is not a real ceiling, so use it only with a hard spend limit on the OpenAI key | `off` |
+| `FREE_TRY_MODEL` | OpenAI model used for a free try | Optional; registry OpenAI model |
 
-## Quick start
+Run `supabase/schema.sql`, choose a long `CAP_SECRET`, and replace the final
+`__CAP_PROOF_SHA256__` value with the lowercase SHA-256 hex digest of that exact secret. The
+The per-device cookie is only a courtesy limit. The real limits are 200 server-key calls per day
+and the owner's spending limit on the OpenAI key. Calls with a visitor's own key bypass both
+counters and the cookie limit.
 
-```bash
-pip install -e ".[arena]"
-cp .env.example .env            # add DASHSCOPE_API_KEY (QwenCloud, ap-southeast-1 region) and DAYTONA_API_KEY
+Configure Supabase or Upstash for the mandatory 200 hosted model calls per Singapore day.
+Visitors can use their own key or LM Studio when free tries are unavailable. The hosted model has
+not been scored on Nutrition5k yet.
 
-python arena.py snack.jpg --dry-run          # builds every request, sends nothing, needs no keys
-python arena.py snack.jpg --truth 230        # the race: one Daytona sandbox per model
-python arena.py snack.jpg --truth 230 --local                 # same race without Daytona
-python arena.py snack.jpg --models qwen4-max,qwen3.8-flash    # pick the contestants
+## Label benchmark
+
+Put photos and a `labels.json` file in a folder such as `bench/snacks/`. Copy
+`bench/snacks/labels.example.json` as a starting shape, then replace the placeholder with real
+pack label values. First check using `python bench.py bench/snacks --dry-run`, then run
+`python bench.py bench/snacks`. It runs available contestants, resumes completed pairs, and writes
+`bench/results.json`; use `--only qwen4-max local` or `--force` to narrow or rerun. Photo guidance
+is in [bench/README.md](bench/README.md). On the 50-plate Nutrition5k dev split, Gemma 4 e4b on
+this laptop placed 10 of 50 estimates inside the stated range, with errors tending high.
+
+## Multi-user food and gym logging
+
+The browser app analyzes meals with `POST /api/meal` and gym equipment with `POST /api/gym`.
+Each request accepts a `photo_b64` data URL or base64 value. Meal requests may include `note` and
+`answers`; gym requests may include `plan_today` and `logged_today`. Both return
+`{ok, meal|gym, model, seconds, free_left}` on success. Signed-in users are limited to 5 photos
+each day. Server-key hosted calls share the 200-call daily ceiling. `GET /api/status` reports this
+cap under `limits`. Arena requests accept at
+most two paid models and charge by model count.
+`GET /api/n5k` serves the optional N5K summary.
+
+`POST /api/watch/google` reads the visitor's Google Health steps, active calories, and distance
+for `{"day":"YYYY-MM-DD"}`. Send the short-lived Google access token in `X-Google-Token`.
+Set `GOOGLE_HEALTH_CLIENT_ID` to the Google Identity Services client ID; `GET /api/status`
+exposes it under `watch.google_client_id`. The server uses the token only for the request and
+never stores, logs, or echoes it.
+
+### Garmin, Polar, Fitbit and Pixel Watch through Junction
+
+Other watches connect through Junction (formerly Vital) and its hosted connect page. Set
+`JUNCTION_API_KEY` to turn this on. `GET /api/status` then reports
+`"watch": {"google_client_id": <value or null>, "junction": true}`. `watch` is `null` only when
+neither Google Health nor Junction is configured.
+
+`POST /api/watch/link` starts a connection. Body: `{"ref": "<optional>", "return_to": "<app page URL>"}`.
+`return_to` must be an absolute URL on the same scheme, host and port as the request's `Origin`
+header (or `http://<Host>` when `Origin` is absent). The body limit is 4 KiB. Reply:
+`{"ok": true, "link_url": "<Junction hosted page>", "ref": "<signed reference>"}`. Send the browser
+to `link_url` and keep `ref`. Junction sends the browser back to `return_to` with
+`state=success&provider=<slug>`, or `state=error&error_type=<type>&error=<message>`. A valid `ref`
+reuses the same Junction user. Without one, the server creates an anonymous Junction user named
+`cut-<random>`, with no personal data in the name.
+
+`POST /api/watch/day` reads one day. Body: `{"ref": "<signed reference>", "day": "YYYY-MM-DD"}`. Reply:
+
+```json
+{"ok": true,
+ "providers": [{"name": "Garmin", "slug": "garmin", "status": "connected"}],
+ "watch": {"source": "Garmin", "day": "2026-12-22", "steps": 10000, "active_kcal": 500,
+           "total_kcal": 2400, "distance_km": 7.0}}
 ```
 
-Use the core directly:
+`watch` is `null` when Junction has no activity for that day, and any number can be `null`. When
+several sources report the same day, the one with the most steps is used.
 
-```python
-from calorie_range import analyse, load_backend
-
-backend = load_backend("qwen", model="qwen3.8-flash")   # settings from config/qwen.json
-result = analyse([open("meal.jpg", "rb").read()], backend=backend).result
-print(result["kcal_low"], result["kcal"], result["kcal_high"], result["confidence"])
-```
-
-## What a meal should cost (estimate, not measured)
-
-Assumes about 3,500 input tokens (prompt plus one photo) and 400 output tokens per meal, at QwenCloud international list prices on 19 Dec 2026. Three meals a day is about 1,100 meals a year.
-
-| Model | Per meal | Per year |
+| Status | `error` | Meaning |
 |---|---|---|
-| `qwen3.8-flash` | about US$0.0007 | under US$1 |
-| `qwen3.7-plus` | about US$0.002 | about US$2 |
-| `qwen4-max` | about US$0.007 | about US$8 |
+| 400 | `bad_request` | Missing or tampered `ref`, bad `day`, bad `return_to`, or a body over 4 KiB |
+| 502 | `watch_failed` | Junction did not answer or refused the call |
+| 503 | `watch_full` | Junction refused to create another user (link only) |
+| 503 | `watch_off` | Junction is disabled or its API key is invalid |
 
-The arena prints the real cost of each call from the token counts the API returns. Those numbers replace this table once a live run is logged.
+Things to know:
 
-## Sponsor stack (Daytona HackSprint, 19 Dec 2026)
+- **Watch data passes through Junction.** Junction holds the watch account connection and the
+  synced data. This server reads it on request and does not store it.
+- **The Junction sandbox allows 50 users per team.** Each browser that connects without a `ref`
+  uses one. When they run out, `/api/watch/link` answers `watch_full`.
+- The reference is `<Junction user id>.<HMAC-SHA256>`, signed with `CAP_SECRET` when set, else with
+  a hash of `JUNCTION_API_KEY`. A browser can only read the user it was given. Changing the signing
+  secret invalidates stored references, and those browsers connect again as new users.
+- The API key stays on the server. The host is picked from the key prefix: `sk_us_` and `sk_eu_`
+  are sandbox keys, `pk_us_` and `pk_eu_` are production keys.
 
-| Sponsor | How this repo uses it | Status |
+To enable accounts, create a Supabase project and run
+[`supabase/schema.sql`](supabase/schema.sql) in its SQL editor. Set `SUPABASE_URL` and
+`SUPABASE_ANON_KEY` in the deployment environment, then enable the Google provider under
+Authentication > Sign In / Providers. The browser uses Supabase Auth and the tables directly
+under row level security.
+
+| Variable | Purpose | Default |
 |---|---|---|
-| **Daytona** | `arena.py` runs each model in its own Daytona sandbox, in parallel, then deletes the sandboxes | Built today. Live run pending an API key |
-| **Qwen Cloud** | `qwen_backend.py` calls QwenCloud's OpenAI-compatible endpoint; the price table covers `qwen4-max`, `qwen3.7-plus`, `qwen3.8-flash` and others | Built today, 10 offline tests. Live run pending QwenCloud account verification |
-| **Nosana** | `integrations/nosana.py` builds a Nosana container job that runs vLLM's OpenAI-compatible server with an open-weight Qwen vision model (`Qwen/Qwen2.5-VL-7B-Instruct`); `backend_for(url)` points the same `QwenBackend` at that deployment | Skeleton code, not deployed or tested. Job format to be checked against Nosana's docs. Credits claimed, not spent |
-| **Alook** | `integrations/alook.py` posts each arena table to a team room through `ALOOK_WEBHOOK_URL`; `arena.py --alook` calls it | Skeleton code, not tested. Payload shape is our assumption |
+| `OPENAI_API_KEY` | Server OpenAI model for meal and gym analysis | Unset |
+| `LOCAL_BASE_URL` | OpenAI-compatible local vision server | `http://localhost:1234/v1` |
+| `LOCAL_MODEL` | Model served by local vision server | Configured contestant model |
+| `SIGN_IN` | Set to `on` to expose Supabase Google sign-in | `off` |
+| `SUPABASE_URL` | Supabase project URL | Unset |
+| `SUPABASE_ANON_KEY` | Supabase public anon key | Unset |
+| `GOOGLE_HEALTH_CLIENT_ID` | Google Identity Services client ID for watch access | Unset |
+| `JUNCTION_API_KEY` | Junction API key; turns on `/api/watch/link` and `/api/watch/day` | Unset (feature off) |
+| `JUNCTION_BASE_URL` | Overrides the Junction API host picked from the key prefix | From key prefix |
+| `PUBLIC_ORIGIN` | Fixed origin used to validate Junction return URLs | Optional; request origin |
+| `JUNCTION_PROVIDERS` | Comma list of provider slugs shown on the connect page | `garmin,polar,google_health` |
+| `FREE_TRIES` | Guest free-try kill switch (`off` disables) | `on` |
+| `FREE_TRIES_PER_DEVICE` | Hosted guest photos per device per day | `5` |
+| `FREE_TRIES_PER_DAY` | Legacy compatibility setting; daily cap remains 200 | Optional; `200` |
 
-## Built today vs before
+Local server requests have no photo limit. A visitor's OpenAI key is sent only in the request header and is not persisted.
 
-| Part | When |
-|---|---|
-| `src/calorie_range/` core: prompt, schema, clamps, `analyse`, an earlier model backend, eval harness, 226 tests | Before the event: the AI step of CUT, my own calorie tracker, being open-sourced separately |
-| `src/calorie_range/qwen_backend.py`: QwenCloud backend with per-call cost | **Today** |
-| `arena.py`: parallel Daytona sandbox race, `--local` and `--dry-run` modes | **Today** |
-| `tests/test_qwen_backend.py`: 10 offline tests | **Today** |
-| `server.py` + `web/index.html`: front end in CUT's design | **Today** |
-| `integrations/nosana.py`, `integrations/alook.py`: sponsor skeletons | **Today** |
-| `examples/sample_run.json`: an illustrative sample of the output format, labelled as not a real call | **Today** |
+## History
 
-The organisers were told about the existing core before the build.
+The calorie range engine and page date from 19 Dec 2026. The contestant registry, OpenAI
+contestant, local contestant, label benchmark, and scoreboard were added on 22 Dec 2026 at the
+Codex Community Hackathon SG. Meal and gym photo endpoints, workout-photo engine, Supabase
+multi-user schema, and shared limits were added on 22 Dec 2026.
 
-## Why parts are not live yet
-
-| Part | Blocker at submission time |
-|---|---|
-| Qwen calls | QwenCloud asks for account verification before it issues an API key or shows the event voucher |
-| Daytona sandboxes | API key not created in time |
-| Nosana | Needs a deployed GPU job; the job definition is written but was not posted |
-| Alook | Needs a room webhook URL; the poster is written but was not pointed at a room |
-
-Everything up to the network call is built and tested offline: request shapes, reply parsing, cost maths, clamps and the full `analyse()` path through a fake Qwen response. `python arena.py photo.jpg --dry-run` shows the exact request each model would get.
-
-## Limits
-
-- Photo estimates are rough. A range plus a confidence level is the honest output, not a single number.
-- Which Qwen models accept images, and how accurate each one is on food, is **unmeasured** for this repo so far.
-- Not medical or dietary advice.
-
-More on the core design: [`docs/photo-calorie-range-README.md`](docs/photo-calorie-range-README.md), [`docs/how-it-works.md`](docs/how-it-works.md), [`docs/limits.md`](docs/limits.md).
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
+MIT license. See [LICENSE](LICENSE).

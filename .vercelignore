@@ -1,0 +1,19 @@
+data/
+eval/
+tests/
+docs/
+.git/
+*.png
+*.jpg
+*.jpeg
+!web/**
+!examples/**
+*.pyc
+__pycache__/
+.venv/
+venv/
+.pytest_cache/
+
+# never upload local secrets
+.env
+.env.*

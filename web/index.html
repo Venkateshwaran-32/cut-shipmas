@@ -1,149 +1,37 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CUT arena</title>
-<meta name="theme-color" content="#f7f3e8">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;900&display=swap">
-<style>
-:root{--bg:#f7f3e8;--paper:#fff;--alt:#efeadc;--ink:#17352b;--ink-2:#4c6259;--ink-3:#7b8c85;--line:#e5e1d7;--leaf:#176b4d;--lime:#d7ee75;
-  --tomato:#e96b51;--orange:#eaa93b;--mint:#2f9e6e;--mint-soft:#dff1e3;--tomato-soft:#fbe3dd;--butter:#fff1bd;--shadow:0 10px 30px rgb(23 53 43/.08);
-  --f:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1f19;--paper:#17352b;--alt:#1e4236;--ink:#f3f6ee;--ink-2:#b9c9c0;--ink-3:#8aa096;
-  --line:#2b5244;--leaf:#d7ee75;--mint-soft:#1f4a37;--tomato-soft:#4a2a23;--butter:#463f1f;--shadow:0 10px 30px rgb(0 0 0/.35);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0e1f19;--paper:#17352b;--alt:#1e4236;--ink:#f3f6ee;--ink-2:#b9c9c0;--ink-3:#8aa096;--line:#2b5244;--leaf:#d7ee75;
-  --mint-soft:#1f4a37;--tomato-soft:#4a2a23;--butter:#463f1f;--shadow:0 10px 30px rgb(0 0 0/.35);color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--f);-webkit-font-smoothing:antialiased}
-h1,h2,h3{font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0}
-.top{max-width:720px;margin:0 auto;padding:16px 16px 4px;display:flex;align-items:center;gap:10px}
-.brand{font-weight:900;font-size:26px;letter-spacing:-.04em}
-.brand::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tomato);margin-left:3px}
-.tag{font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
-.pills{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--alt);color:var(--ink-2)}
-.pill.on{background:var(--mint-soft);color:var(--leaf)} .pill.off{background:var(--tomato-soft);color:var(--tomato)}
-main{max-width:720px;margin:0 auto;padding:8px 16px 48px;display:grid;gap:16px}
-.card{background:var(--paper);border-radius:28px;box-shadow:var(--shadow);padding:20px}
-.hero h1{font-size:30px} .hero p{color:var(--ink-2);margin:8px 0 0}
-.drop{display:grid;place-items:center;gap:8px;min-height:180px;border:2px dashed var(--line);border-radius:24px;cursor:pointer;text-align:center;padding:16px;background:var(--alt)}
-.drop img{max-height:220px;max-width:100%;border-radius:16px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
-input[type=number]{font:inherit;color:inherit;background:var(--alt);border:0;border-radius:999px;padding:14px 18px;width:180px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 24px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font:700 17px var(--f);cursor:pointer}
-.btn.lime{background:var(--lime);color:#17352b} .btn:disabled{opacity:.5;cursor:wait}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.model{border-radius:24px;background:var(--paper);box-shadow:var(--shadow);padding:18px;display:grid;gap:6px}
-.model .k{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums}
-.model .r{color:var(--ink-2);font-size:15px}
-.bar{position:relative;height:10px;border-radius:999px;background:var(--alt);margin:6px 0}
-.bar i{position:absolute;top:0;bottom:0;border-radius:999px;background:var(--lime)}
-.bar b{position:absolute;top:-4px;width:3px;height:18px;background:var(--tomato);border-radius:2px}
-.badge{justify-self:start;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--alt)}
-.badge.yes{background:var(--mint-soft);color:var(--leaf)} .badge.no{background:var(--tomato-soft);color:var(--tomato)}
-.wait{color:var(--ink-3)} .note{font-size:15px;color:var(--ink-2)}
-.banner{background:var(--butter);border-radius:20px;padding:12px 16px;font-size:15px}
-table{width:100%;border-collapse:collapse;font-size:15px} td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
-code{font-size:14px;background:var(--alt);padding:2px 6px;border-radius:6px}
-</style>
-</head>
-<body>
-<header class="top">
-  <span class="brand">CUT</span><span class="tag">arena</span>
-  <div class="pills" id="pills"></div>
-</header>
-<main>
-  <section class="card hero">
-    <h1>Which model guesses your snack best, for the least money?</h1>
-    <p>Drop a food photo. Each Qwen model estimates a calorie range in its own Daytona sandbox, at the same time. Type the calories from the pack label to see who got it inside their range.</p>
-  </section>
-
-  <section class="card">
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept="image/*" capture="environment" hidden>
-      <span id="dropText"><b>Tap to take or choose a photo</b><br><span class="note">JPEG, PNG or WebP. Not stored.</span></span>
-    </label>
-    <div class="row">
-      <input type="number" id="truth" placeholder="Label kcal (optional)" min="0">
-      <button class="btn" id="go" disabled>Race the models</button>
-      <button class="btn lime" id="example">Show example run</button>
-    </div>
-  </section>
-
-  <div id="banner"></div>
-  <section class="grid" id="results"></section>
-
-  <section class="card">
-    <h2 style="font-size:20px">How it runs</h2>
-    <table>
-      <tr><th>Sponsor</th><th>Role</th><th>Status</th></tr>
-      <tr><td><b>Daytona</b></td><td>One sandbox per model, run in parallel, deleted after</td><td>Built, key pending</td></tr>
-      <tr><td><b>Qwen Cloud</b></td><td>The models: <code>qwen4-max</code>, <code>qwen3.7-plus</code>, <code>qwen3.8-flash</code></td><td>Built, key pending</td></tr>
-      <tr><td><b>Nosana</b></td><td>Open-weight Qwen on decentralised GPUs via <code>QWEN_BASE_URL</code></td><td>Skeleton, untested</td></tr>
-      <tr><td><b>Alook</b></td><td>Post each result table to a shared team room</td><td>Skeleton, untested</td></tr>
-    </table>
-  </section>
-</main>
-<script>
-const $ = s => document.querySelector(s);
-let photo = null, models = ["qwen4-max","qwen3.7-plus","qwen3.8-flash"];
-
-fetch("/api/status").then(r => r.json()).then(s => {
-  models = s.models || models;
-  const pill = (on, label) => `<span class="pill ${on ? "on" : "off"}">${label} ${on ? "ready" : "no key"}</span>`;
-  $("#pills").innerHTML = pill(s.qwen_key, "Qwen") + pill(s.daytona_key, "Daytona");
-}).catch(() => { $("#pills").innerHTML = '<span class="pill off">server offline</span>'; });
-
-$("#file").addEventListener("change", e => {
-  const f = e.target.files[0]; if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => { photo = reader.result; $("#dropText").innerHTML = `<img src="${photo}" alt="your photo">`; $("#go").disabled = false; };
-  reader.readAsDataURL(f);
-});
-
-function card(r, truth) {
-  if (!r.ok) return `<div class="model"><span class="tag">${r.model}</span><div class="k wait">...</div><div class="r">${r.error || "waiting"}</div></div>`;
-  const max = Math.max(r.high, truth || 0) * 1.2 || 1, pct = v => (100 * v / max).toFixed(1) + "%";
-  const inside = truth ? (r.low <= truth && truth <= r.high) : null;
-  return `<div class="model">
-    <span class="tag">${r.model}</span>
-    <div class="k">${r.kcal} kcal</div>
-    <div class="r">${r.low} to ${r.high} kcal · ${r.confidence} confidence</div>
-    <div class="bar"><i style="left:${pct(r.low)};width:calc(${pct(r.high)} - ${pct(r.low)})"></i>${truth ? `<b style="left:${pct(truth)}"></b>` : ""}</div>
-    ${inside === null ? "" : `<span class="badge ${inside ? "yes" : "no"}">${inside ? "Label inside range" : "Label outside range"}</span>`}
-    <div class="r">${r.cost_usd != null ? "US$" + r.cost_usd.toFixed(5) : "cost n/a"} · ${r.total_s ?? r.seconds ?? "?"} s${r.measured === false ? " · illustrative, not a real call" : ""}</div>
-  </div>`;
-}
-
-function render(data) {
-  const truth = data.truth || null;
-  $("#banner").innerHTML = data.note ? `<div class="banner">${data.note}</div>` : "";
-  $("#results").innerHTML = (data.results || []).map(r => card(r, truth)).join("");
-}
-
-$("#go").addEventListener("click", async () => {
-  $("#go").disabled = true;
-  const truth = parseInt($("#truth").value) || null;
-  $("#results").innerHTML = models.map(m => card({model: m, ok: false, error: "racing in its sandbox..."})).join("");
-  $("#banner").innerHTML = "";
-  try {
-    const res = await fetch("/api/arena", {method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({photo_b64: photo, truth, models})});
-    const data = await res.json();
-    if (data.missing) {
-      $("#banner").innerHTML = `<div class="banner"><b>Not live yet:</b> ${data.missing.join(", ")} is not set on this server, so no model was called. Tap "Show example run" to see the output format.</div>`;
-      $("#results").innerHTML = "";
-    } else if (data.error) {
-      $("#banner").innerHTML = `<div class="banner"><b>Run failed:</b> ${data.error}</div>`;
-    } else { data.truth = truth; render(data); }
-  } catch (e) { $("#banner").innerHTML = `<div class="banner"><b>Server unreachable.</b> Start it with <code>python server.py</code>.</div>`; }
-  $("#go").disabled = false;
-  $("#banner").scrollIntoView({behavior: "smooth", block: "center"});
-});
-
-$("#example").addEventListener("click", () => fetch("/api/example").then(r => r.json()).then(render));
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f3e8" />
+    <link rel="manifest" href="/web/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/web/icon-180.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="CUT" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>CUT</title>
+    <link rel="stylesheet" href="/web/app.css" />
+    <script defer src="/web/watch.js"></script>
+    <script defer src="/web/app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="#today">CUT<span></span></a><span class="tag">daily</span>
+      <div class="pills" id="pills"></div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#today" data-route="today"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z"/></svg>Today</a>
+      <a href="#gym" data-route="gym"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10v4m3-8v12m3-10v8m0-4h8m0-4v8m3-10v12m3-8v4"/></svg>Gym</a>
+      <button class="camera" id="cameraButton" data-action="camera">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg><small>Food</small>
+      </button>
+      <a href="#proof" data-route="proof"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 16v-5m7 5V4m7 12V8"/></svg>Proof</a>
+      <a href="#profile" data-route="profile"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0"/></svg>Profile</a>
+    </nav>
+    <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden />
+    <input type="file" id="libraryInput" accept="image/*" hidden />
+    <div id="overlayRoot"></div>
+  </body>
 </html>

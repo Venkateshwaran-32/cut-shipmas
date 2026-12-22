@@ -1,0 +1,316 @@
+{
+ "baselines": {
+  "paper_mean_baseline": {
+   "error_pct": 60.2,
+   "mae_kcal": 150.8
+  },
+  "same_plates": {
+   "calorie_error_pct": {
+    "hi": 82.12426211674524,
+    "lo": 54.94467260608178,
+    "n": 50,
+    "value": 69.61191271296398
+   },
+   "calorie_mae": {
+    "hi": 236.56241850327999,
+    "lo": 146.7307440494,
+    "n": 50,
+    "value": 190.8733286552
+   },
+   "predicted_kcal": 274.19635694
+  },
+  "train_mean": {
+   "calorie_error_pct": {
+    "hi": 80.90681858575633,
+    "lo": 58.501846686947694,
+    "n": 50,
+    "value": 68.41504863575061
+   },
+   "calorie_mae": {
+    "hi": 235.29393276001753,
+    "lo": 148.21206621231252,
+    "n": 50,
+    "value": 187.59157095795734
+   },
+   "predicted_kcal": 221.89280844893293
+  }
+ },
+ "models": {
+  "gpt-6.1-terra": {
+   "bias": {
+    "hi": 79.36165740599995,
+    "lo": 1.3032161285000001,
+    "n": 50,
+    "value": 44.14364306
+   },
+   "by_confidence": {
+    "high": {
+     "calorie_error_pct": null,
+     "calorie_mae": null,
+     "claim_ok": false,
+     "coverage": null,
+     "n": 1,
+     "range_width_rel": null
+    },
+    "low": {
+     "calorie_error_pct": {
+      "hi": 41.98618569929743,
+      "lo": 21.233069785085384,
+      "n": 22,
+      "value": 31.582362562683947
+     },
+     "calorie_mae": {
+      "hi": 188.23380500681813,
+      "lo": 75.72573715,
+      "n": 22,
+      "value": 122.92757531818182
+     },
+     "claim_ok": true,
+     "coverage": {
+      "hi": 86.84923971201053,
+      "k": 16,
+      "lo": 51.84826598759762,
+      "n": 22,
+      "value": 72.72727272727273
+     },
+     "n": 22,
+     "range_width_rel": {
+      "hi": 0.8307868601986249,
+      "lo": 0.6976744186046512,
+      "n": 22,
+      "value": 0.7549236007734031
+     }
+    },
+    "medium": {
+     "calorie_error_pct": {
+      "hi": 61.5505804398114,
+      "lo": 25.820152333498946,
+      "n": 27,
+      "value": 39.81961119083289
+     },
+     "calorie_mae": {
+      "hi": 107.29058795092593,
+      "lo": 46.802952386111116,
+      "n": 27,
+      "value": 74.67017014814815
+     },
+     "claim_ok": true,
+     "coverage": {
+      "hi": 75.48524292560444,
+      "k": 16,
+      "lo": 40.72670096806468,
+      "n": 27,
+      "value": 59.25925925925926
+     },
+     "n": 27,
+     "range_width_rel": {
+      "hi": 1.0344827586206897,
+      "lo": 0.6451612903225806,
+      "n": 27,
+      "value": 0.8275862068965517
+     }
+    }
+   },
+   "calorie_error_pct": {
+    "hi": 44.09231451542848,
+    "lo": 26.008424304919533,
+    "n": 50,
+    "value": 34.47326067890973
+   },
+   "calorie_mae": {
+    "hi": 129.46331461649996,
+    "lo": 66.525761317,
+    "n": 50,
+    "value": 94.5244249
+   },
+   "cost_per_plate": {
+    "mean": {
+     "hi": 0.0049566025,
+     "lo": 0.00436089,
+     "n": 50,
+     "value": 0.0046504
+    },
+    "n_unknown": 0,
+    "p95": 0.006715999999999998,
+    "per_100_plates": 0.46504,
+    "total_usd": 0.23252
+   },
+   "coverage": {
+    "hi": 77.56305077749992,
+    "k": 33,
+    "lo": 52.153826050232595,
+    "n": 50,
+    "value": 66.0
+   },
+   "invalid_after_clamp": {
+    "by_reason": {},
+    "hi": 7.134759913335873,
+    "k": 0,
+    "lo": 6.938893903907228e-16,
+    "n": 50,
+    "value": 0.0
+   },
+   "invalid_raw": {
+    "by_reason": {},
+    "hi": 7.134759913335873,
+    "k": 0,
+    "lo": 6.938893903907228e-16,
+    "n": 50,
+    "value": 0.0
+   },
+   "latency_s": {
+    "n": 50,
+    "p50": 8.317458437057212,
+    "p90": 11.98641779194586
+   },
+   "macros": {
+    "carbs": {
+     "error_pct": {
+      "hi": 61.92813403168365,
+      "lo": 34.786503223370566,
+      "n": 50,
+      "value": 46.873872972670824
+     },
+     "mae": {
+      "hi": 12.126687268999996,
+      "lo": 6.761943652,
+      "n": 50,
+      "value": 9.285881060000001
+     }
+    },
+    "fat": {
+     "error_pct": {
+      "hi": 67.55651507328962,
+      "lo": 40.23238933738001,
+      "n": 50,
+      "value": 52.06813551452024
+     },
+     "mae": {
+      "hi": 9.8961283345,
+      "lo": 5.385699225500001,
+      "n": 50,
+      "value": 7.4911719
+     }
+    },
+    "protein": {
+     "error_pct": {
+      "hi": 44.91192211938387,
+      "lo": 26.91542778223756,
+      "n": 50,
+      "value": 35.84999857700048
+     },
+     "mae": {
+      "hi": 10.955971024999998,
+      "lo": 4.654709015500001,
+      "n": 50,
+      "value": 7.33501794
+     }
+    }
+   },
+   "misses": {
+    "above": {
+     "n": 1,
+     "pct": 2.0
+    },
+    "below": {
+     "n": 16,
+     "pct": 32.0
+    }
+   },
+   "n_api_error": 0,
+   "n_input_error": 0,
+   "n_plates": 50,
+   "n_responded": 50,
+   "n_valid": 50,
+   "per_plate_pct_median": {
+    "hi": 49.14838657639066,
+    "lo": 17.287065384929193,
+    "n": 44,
+    "value": 28.49106340305171
+   },
+   "prompt_versions": [
+    "b46451562b81"
+   ],
+   "range_width_kcal": {
+    "hi": 275.0,
+    "lo": 165.0,
+    "n": 50,
+    "value": 220.0
+   },
+   "range_width_rel": {
+    "hi": 0.8809523809523809,
+    "lo": 0.6917524962654297,
+    "n": 50,
+    "value": 0.7755555555555556
+   },
+   "repaired": {
+    "hi": 7.134759913335873,
+    "k": 0,
+    "lo": 6.938893903907228e-16,
+    "n": 50,
+    "value": 0.0
+   },
+   "repeatability": null,
+   "spearman_confidence_vs_abs_error": {
+    "hi": -0.053779211909501856,
+    "lo": -0.5727380703447305,
+    "n": 50,
+    "value": -0.3348101817099519
+   }
+  }
+ },
+ "paired_vs_reference": {},
+ "paper_reference": {
+  "mean_baseline": {
+   "error_pct": 60.2,
+   "mae_kcal": 150.8
+  },
+  "rows": [
+   {
+    "error_pct": 26.1,
+    "mae_kcal": 70.6,
+    "name": "Nutrition5k paper, 2D direct prediction (trained on this dataset)"
+   },
+   {
+    "error_pct": 18.8,
+    "mae_kcal": 47.6,
+    "name": "Nutrition5k paper, 2D + depth (trained on this dataset)"
+   }
+  ]
+ },
+ "reference": "gpt-6.1-terra",
+ "run": {
+  "backend": "eval.local_factory:OpenAI",
+  "command": "python -m eval.run --dataset n5k --split dev --models gpt-6.1-terra --backend eval.local_factory:OpenAI --max-usd 1.50",
+  "created": "2026-12-22T04:40:03Z",
+  "dataset": "n5k",
+  "final": false,
+  "git_commit": "da97d0e524ed956bd5396d83c5e5f759f1571754",
+  "limit": null,
+  "max_usd": 1.5,
+  "models": [
+   {
+    "effort": "medium",
+    "id": "gpt-6.1-terra",
+    "max_tokens": 16000
+   }
+  ],
+  "n_plates": 50,
+  "n_plates_in_split": 50,
+  "n_rows": 50,
+  "pricing": {
+   "as_of": "2026-12-17",
+   "source": "Anthropic claude-api skill reference, bundle 2.1.337: shared/models.md (input, output and cache-read prices in each model's description) and shared/prompt-caching.md (5-minute cache writes cost 1.25x base input)."
+  },
+  "python": "3.14.6",
+  "reference": "gpt-6.1-terra",
+  "repeat": 1,
+  "resamples": 10000,
+  "run_id": "20261222-044003_n5k_dev",
+  "sample_salt": "20261217",
+  "seed": 20261217,
+  "spent_usd": 0.23251999999999998,
+  "split": "dev",
+  "stopped": null
+ }
+}

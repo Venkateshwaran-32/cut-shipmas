@@ -6,37 +6,67 @@
   "notes": "null = not stated in the source; a call whose usage needs a null price gets cost null, and the spend cap then charges it at the per-call ceiling. 'derived' fields apply the documented 1.25x cache-write multiplier to the stated input price. Cache writes are assumed to use the 5-minute TTL.",
   "models": {
     "claude-haiku-5-5": {
-      "input": 0.10,
-      "output": 0.50,
+      "input": 0.1,
+      "output": 0.5,
       "cache_read": null,
       "cache_write_5m": 0.125,
-      "long_context": {"above_input_tokens": 100000, "input": 0.50, "output": 2.50, "cache_read": null, "cache_write_5m": null},
-      "derived": ["cache_write_5m"],
-      "unverified": ["cache_read", "long_context.cache_read", "long_context.cache_write_5m"]
+      "long_context": {
+        "above_input_tokens": 100000,
+        "input": 0.5,
+        "output": 2.5,
+        "cache_read": null,
+        "cache_write_5m": null
+      },
+      "derived": [
+        "cache_write_5m"
+      ],
+      "unverified": [
+        "cache_read",
+        "long_context.cache_read",
+        "long_context.cache_write_5m"
+      ]
     },
     "claude-sonnet-5-5": {
-      "input": 2.00,
-      "output": 10.00,
-      "cache_read": 0.10,
-      "cache_write_5m": 2.50,
-      "derived": ["cache_write_5m"],
+      "input": 2.0,
+      "output": 10.0,
+      "cache_read": 0.1,
+      "cache_write_5m": 2.5,
+      "derived": [
+        "cache_write_5m"
+      ],
       "unverified": []
     },
     "claude-opus-5-5": {
-      "input": 4.00,
-      "output": 20.00,
-      "cache_read": 0.20,
-      "cache_write_5m": 5.00,
-      "derived": ["cache_write_5m"],
+      "input": 4.0,
+      "output": 20.0,
+      "cache_read": 0.2,
+      "cache_write_5m": 5.0,
+      "derived": [
+        "cache_write_5m"
+      ],
       "unverified": []
     },
     "claude-fable-5-2": {
-      "input": 8.00,
-      "output": 40.00,
-      "cache_read": 0.20,
-      "cache_write_5m": 10.00,
+      "input": 8.0,
+      "output": 40.0,
+      "cache_read": 0.2,
+      "cache_write_5m": 10.0,
       "derived": [],
       "unverified": []
+    },
+    "google/gemma-4-e4b": {
+      "input": 0.0,
+      "output": 0.0,
+      "cache_read": 0.0,
+      "cache_write_5m": 0.0,
+      "note": "runs on the laptop (LM Studio), no API charge"
+    },
+    "gpt-6.1-terra": {
+      "input": 1.0,
+      "output": 5.0,
+      "cache_read": null,
+      "cache_write_5m": null,
+      "note": "UNVERIFIED aggregator price seen 22 Dec 2026; check OpenAI's pricing page before quoting cost"
     }
   }
 }

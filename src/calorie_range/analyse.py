@@ -47,6 +47,7 @@ def analyse(
     backend: Backend,
     vocab: Sequence[str] = DEFAULT_TAGS,
     context: str = "",
+    timeout_s: float = 240,
 ) -> Analysis:
     """Estimate one meal.
 
@@ -78,8 +79,13 @@ def analyse(
         raise InputError("a meal needs at least one photo or a note")
 
     prompt = build_prompt(len(images), note, answers, volume_ml=volume_ml, vocab=vocab, context=context)
-    request = ModelRequest(system=prompt.system, user=prompt.user, images=tuple(images),
-                           schema=model_schema(vocab))
+    request = ModelRequest(
+        system=prompt.system,
+        user=prompt.user,
+        images=tuple(images),
+        schema=model_schema(vocab),
+        timeout_s=timeout_s,
+    )
     reply = backend.complete(request)
     _check_stop_reason(reply)
     try:

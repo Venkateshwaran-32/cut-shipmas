@@ -15,5 +15,5 @@ Read these before trusting a number.
 | Printed text can still push numbers | No tools means a photo can't make the model act, but a fake label can still skew the estimate. Free-text fields are length-capped, not filtered | Cross-checks, for example against a barcode database. Not built |
 | Model output can change | Hosted models are updated; the same photo can give a different answer on a different date | Each results file records the model ID, date and prompt version, and replies are cached |
 | Costs are at dated prices | Cost per meal uses the prices in `eval/pricing.json` as of its date. List prices change | Rerun from the cache with new prices: no new calls needed |
-| Photos leave the machine | They are sent to Anthropic's API under the caller's account and that account's data policy | Run only on photos you are fine sending |
+| Photos leave the machine | With a cloud model they are sent to that provider (OpenAI) under the key in use and that account's data policy. With the laptop model nothing leaves the machine | Use the laptop model for photos you do not want to send |
 | Not advice | This is an estimate for a personal log, not medical or dietary advice | n/a |

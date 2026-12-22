@@ -1,0 +1,5 @@
+{
+  "default_model": "gpt-6.1-terra",
+  "api_key_env": "OPENAI_API_KEY",
+  "prices_usd_per_million_tokens": {}
+}

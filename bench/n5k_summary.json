@@ -1,0 +1,34 @@
+{
+ "dataset": "Nutrition5k",
+ "split": "dev",
+ "n_plates": 50,
+ "run_date": "2026-12-22",
+ "source_run": "eval/results/20261222-031247_n5k_dev",
+ "models": [
+  {
+   "label": "Gemma 4 (small open model)",
+   "runs_on": "this laptop",
+   "n": 50,
+   "inside_range": 10,
+   "median_abs_pct_error": 66.3,
+   "mean_signed_pct_error": 40.7,
+   "confident_miss": 2,
+   "confident_n": 3
+  },
+  {
+   "label": "OpenAI gpt-6.1-terra",
+   "runs_on": "the cloud",
+   "n": 50,
+   "inside_range": 33,
+   "median_abs_pct_error": 31.4,
+   "mean_signed_pct_error": 16.1,
+   "confident_miss": 0,
+   "confident_n": 1
+  }
+ ],
+ "method": "Per model, from eval/results/<run>/per_plate.jsonl: inside_range counts plates whose lab-weighed kcal falls inside the model's range; median_abs_pct_error is the median over plates of |estimate - truth| / truth; mean_signed_pct_error is mean(estimate - truth) / mean(truth); confident_miss of confident_n are high-confidence answers whose range missed.",
+ "source_runs": {
+  "Gemma 4 (small open model)": "eval/results/20261222-031247_n5k_dev",
+  "OpenAI gpt-6.1-terra": "eval/results/20261222-044003_n5k_dev"
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "rewrites": [
+    {"source": "/", "destination": "/web/index.html"},
+    {"source": "/api/example", "destination": "/examples/sample_run.json"},
+    {"source": "/api/bench", "destination": "/bench/results.json"},
+    {"source": "/api/n5k", "destination": "/api/n5k.py"},
+    {"source": "/api/watch/(google|link|day)", "destination": "/api/watch.py?route=$1"}
+  ],
+  "functions": {
+    "api/arena.py": {"maxDuration": 60},
+    "api/meal.py": {"maxDuration": 60},
+    "api/gym.py": {"maxDuration": 60},
+    "api/watch.py": {"maxDuration": 30}
+  }
+}

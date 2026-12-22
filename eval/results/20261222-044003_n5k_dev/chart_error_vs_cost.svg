@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="460" viewBox="0 0 800 460" role="img" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+<title>Calorie error vs cost per meal</title>
+<desc>Each model's calorie error as % of the mean plate against its mean cost per meal, with dashed reference lines for the Nutrition5k paper's trained models.</desc>
+<style>
+.bg{fill:#ffffff}.t1{fill:#191919}.t2{fill:#666666}.grid{stroke:#ececec}.axis{stroke:#9c9c9c}.ref{stroke:#666666}
+.s1{fill:#257de0;stroke:#257de0}.s2{fill:#f47230;stroke:#f47230}.s3{fill:#00b894;stroke:#00b894}.s4{fill:#666666;stroke:#666666}
+.ring{stroke:#ffffff}
+@media (prefers-color-scheme: dark){
+.bg{fill:#191919}.t1{fill:#efefef}.t2{fill:#9c9c9c}.grid{stroke:#2c2c2c}.axis{stroke:#666666}.ref{stroke:#9c9c9c}
+.s1{fill:#338ced;stroke:#338ced}.s2{fill:#e76624;stroke:#e76624}.s3{fill:#00a888;stroke:#00a888}.s4{fill:#9c9c9c;stroke:#9c9c9c}
+.ring{stroke:#191919}
+}
+</style>
+<rect class="bg" x="0" y="0" width="800" height="460"/>
+<text class="t1" x="16" y="24" font-size="15" font-weight="600">Calorie error vs cost per meal</text>
+<text class="t2" x="16" y="42" font-size="12">Error = MAE as % of the mean plate; whiskers = 95% bootstrap interval; x axis is log scale.</text>
+<text class="t2" x="16" y="58" font-size="12">Dashed lines: the Nutrition5k paper's models, trained on this dataset (a reference, not a head-to-head).</text>
+<line class="grid" x1="72.0" x2="616.0" y1="392.0" y2="392.0" stroke-width="1"/>
+<text class="t2" x="64.0" y="396.0" font-size="12" text-anchor="end">0%</text>
+<line class="grid" x1="72.0" x2="616.0" y1="330.4" y2="330.4" stroke-width="1"/>
+<text class="t2" x="64.0" y="334.4" font-size="12" text-anchor="end">10%</text>
+<line class="grid" x1="72.0" x2="616.0" y1="268.8" y2="268.8" stroke-width="1"/>
+<text class="t2" x="64.0" y="272.8" font-size="12" text-anchor="end">20%</text>
+<line class="grid" x1="72.0" x2="616.0" y1="207.2" y2="207.2" stroke-width="1"/>
+<text class="t2" x="64.0" y="211.2" font-size="12" text-anchor="end">30%</text>
+<line class="grid" x1="72.0" x2="616.0" y1="145.6" y2="145.6" stroke-width="1"/>
+<text class="t2" x="64.0" y="149.6" font-size="12" text-anchor="end">40%</text>
+<line class="grid" x1="72.0" x2="616.0" y1="84.0" y2="84.0" stroke-width="1"/>
+<text class="t2" x="64.0" y="88.0" font-size="12" text-anchor="end">50%</text>
+<text class="t2" x="16" y="238.0" font-size="12" text-anchor="middle" transform="rotate(-90 16 238.0)">Calorie error, % of mean plate</text>
+<line class="axis" x1="72.0" x2="72.0" y1="392.0" y2="397.0" stroke-width="1"/>
+<text class="t2" x="72.0" y="412.0" font-size="12" text-anchor="middle">US$0.001</text>
+<line class="axis" x1="235.8" x2="235.8" y1="392.0" y2="395.0" stroke-width="1"/>
+<line class="axis" x1="452.2" x2="452.2" y1="392.0" y2="395.0" stroke-width="1"/>
+<line class="axis" x1="616.0" x2="616.0" y1="392.0" y2="397.0" stroke-width="1"/>
+<text class="t2" x="616.0" y="412.0" font-size="12" text-anchor="middle">US$0.01</text>
+<line class="axis" x1="72" x2="616" y1="392" y2="392" stroke-width="1"/>
+<text class="t2" x="344.0" y="434" font-size="12" text-anchor="middle">Mean cost per meal (log scale)</text>
+<line class="ref" x1="72" x2="616" y1="231.2" y2="231.2" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text class="t2" x="624" y="235.2" font-size="11">Paper, image only: 26.1%</text>
+<line class="ref" x1="72" x2="616" y1="276.2" y2="276.2" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text class="t2" x="624" y="280.2" font-size="11">Paper, image + depth: 18.8%</text>
+<line class="s1" x1="435.1" x2="435.1" y1="231.8" y2="120.4" stroke-width="2"/>
+<line class="s1" x1="431.1" x2="439.1" y1="231.8" y2="231.8" stroke-width="2"/>
+<line class="s1" x1="431.1" x2="439.1" y1="120.4" y2="120.4" stroke-width="2"/>
+<circle cx="435.1" cy="179.6" r="5.5" class="s1 ring" stroke-width="2"><title>gpt-6.1-terra: 34.5% error (34.5 (26.0 to 44.1)), US$0.00465 per meal, n=50</title></circle>
+<text class="t1" x="446.1" y="183.6" font-size="12" text-anchor="start">gpt-6.1-terra</text>
+</svg>

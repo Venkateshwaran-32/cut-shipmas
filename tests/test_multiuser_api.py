@@ -235,3 +235,31 @@ def test_n5k_and_static_files(tmp_path, monkeypatch):
     present = H("/api/n5k")
     present.do_GET()
     assert present.status_code == 200 and present.body.getvalue() == b"{}"
+
+
+def test_meal_rejects_a_long_answers_list_before_any_count_or_model_call(monkeypatch):
+    """A visitor must not be able to pad one free photo with megabytes of paid prompt text."""
+    from tests.fakes import FakeBackend
+    monkeypatch.setattr(app, "backend_for", lambda key=None: (FakeBackend({}), "Fake"))
+    monkeypatch.setattr(app, "caller", lambda *args, **kwargs: (_ for _ in ()).throw(AssertionError("counted")))
+    photo = __import__("base64").b64encode(open("tests/fixtures/plate.png", "rb").read()).decode()
+    pair = {"question": "q" * 500, "answer": "a" * 500}
+    code, result, cookie = app.process("meal", {"photo_b64": photo, "answers": [pair] * (app.MAX_ANSWERS + 1)}, {})
+    assert code == 400 and result["error"] == "bad_request" and cookie is None
+
+
+def test_meal_still_accepts_the_single_answer_the_app_sends(monkeypatch):
+    from tests.fakes import FakeBackend
+    meal = {
+        "title": "Toast", "kcal": 100, "kcal_low": 90, "kcal_high": 110, "protein": 2,
+        "carbs": 20, "fat": 1, "fibre": 1, "confidence": "medium", "tags": [],
+        "status": "done", "question": None,
+        "analysis": {"items": [], "assumptions": [], "not_food": False, "liquid": None},
+    }
+    monkeypatch.setattr(app, "backend_for", lambda key=None: (FakeBackend(meal), "Fake"))
+    monkeypatch.setattr(app, "caller", lambda *args, **kwargs: (True, None, None, 4))
+    photo = __import__("base64").b64encode(open("tests/fixtures/plate.png", "rb").read()).decode()
+    answers = [{"question": "How much rice?", "answer": "One bowl"}]
+    code, result, _ = app.process("meal", {"photo_b64": photo, "answers": answers}, {})
+    assert code == 200 and result["meal"]["kcal"] == 100
+

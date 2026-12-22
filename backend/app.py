@@ -17,6 +17,8 @@ import arena
 from backend import hosted
 
 MAX_BYTES = 8 * 1024 * 1024
+# The app sends at most one answered question. Each answer is paid prompt text, so the count is capped.
+MAX_ANSWERS = 6
 
 from workout_photo.exercises import EXERCISE_ALIASES, _exercise_key, canonical_exercise
 
@@ -218,6 +220,9 @@ def process(kind, data, headers, *, cookie=None, local=False, http_open=None):
         return error("bad_request", "Add a photo to continue.", 400)
     if len(photo_bytes) > MAX_BYTES:
         return error("too_large", "That photo is too large.", 413)
+    answers = data.get("answers", [])
+    if kind == "meal" and isinstance(answers, (list, tuple)) and len(answers) > MAX_ANSWERS:
+        return error("bad_request", "Check the photo and request details, then try again.", 400)
     own_key = headers.get("X-OpenAI-Key")
     backend, label = backend_for(own_key)
     if backend is None:

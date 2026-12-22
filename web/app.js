@@ -1465,7 +1465,8 @@
         portion: meal.portion || 1,
         thumb: meal.thumb,
         detail: {
-          analysis: result.analysis,
+          analysis: result.analysis || meal.detail || {},
+          adjusted: meal.adjusted || null,
           question: result.question,
           status: result.status,
         },
@@ -1910,7 +1911,8 @@
       return;
     }
     if (action === "confirm-delete") {
-      await state.client.rpc("cut_delete_my_data");
+      const { error: deleteError } = await state.client.rpc("cut_delete_my_data");
+      if (deleteError) { showToast({ text: "Could not delete your data. Nothing was removed. Try again." }); return; }
       await state.client.auth.signOut();
       state.user = null;
       state.confirmDelete = false;

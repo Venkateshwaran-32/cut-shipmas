@@ -138,6 +138,22 @@ class Handler(BaseHTTPRequestHandler):
                 ref = urllib.parse.quote(result["ref"], safe="")
                 return self._json(code, result, [("Set-Cookie", "cut_watch_ref=%s; Path=/; SameSite=Lax; HttpOnly" % ref)])
             return self._json(code, result)
+        if route == "/api/ask":
+            from backend.ask import process_ask
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if length < 0:
+                return self._json(400, {"ok": False, "error": "bad_request", "message": "The request could not be processed."})
+            if length > 64 * 1024:
+                return self._json(413, {"ok": False, "error": "too_large", "message": "That message is too long."})
+            try:
+                data = json.loads(self.rfile.read(length))
+            except Exception:
+                data = None
+            code, result, _ = process_ask(data, self.headers, local=True)
+            return self._json(code, result)
         if route in ("/api/meal", "/api/gym"):
             from backend.app import process
             try:
